@@ -12,6 +12,7 @@ export type PageBlockType =
   | 'scalev-bonuses'
   | 'scalev-testimonials'
   | 'scalev-pricing'
+  | 'scalev-faq'
   | 'heading'
   | 'text'
   | 'image'
@@ -49,6 +50,13 @@ export interface ScalevTestimonialItem {
   rating: number;
 }
 
+/** Item Q&A / FAQ untuk blok Scalev. Bentuknya sengaja dibuat sama dengan ProductFaq. */
+export interface ScalevFaqItem {
+  id: string;
+  q: string;
+  a: string;
+}
+
 export interface PageBlock {
   id: string;
   type: PageBlockType;
@@ -68,8 +76,8 @@ export interface PageBlock {
   ctaLabel?: string;
   ctaSubtext?: string;
   ctaUrl?: string;
-  ctaAction?: 'scroll-pricing' | 'external' | 'whatsapp';
-  ctaStyle?: 'red' | 'primary' | 'whatsapp' | 'outline';
+  ctaAction?: 'scroll-pricing' | 'external';
+  ctaStyle?: 'red' | 'primary' | 'outline';
   // Scalev Benefits / Checklist
   benefits?: ScalevBenefitItem[];
   items?: string[];
@@ -79,14 +87,17 @@ export interface PageBlock {
   // Scalev Testimonials
   testimonials?: ScalevTestimonialItem[];
   totalValueNote?: string;
+  // Scalev FAQ / Q&A
+  faqs?: ScalevFaqItem[];
   // Scalev Pricing Box
   totalValueAmount?: number;
   priceOriginal?: number;
   pricePromo?: number;
   urgencyText?: string;
   primaryCtaLabel?: string;
-  whatsappCtaLabel?: string;
   guaranteeNote?: string;
+  /** Catatan status stok (mis. "Stok 0 di Lynk.id"). */
+  stockNote?: string;
   // Generic Heading / Text / Image / Divider
   headingLevel?: 'h2' | 'h3';
   text?: string;
@@ -109,7 +120,6 @@ export interface ManagedProduct extends DigitalProduct {
 
 export interface ProductClickStats {
   buyClicks: number;
-  whatsappClicks: number;
   detailViews: number;
   lastClickedAt?: string;
 }
@@ -126,7 +136,6 @@ export interface ContactMessage {
 }
 
 export interface AdminSettings {
-  whatsappNumber: string;
   storeLynkUrl: string;
 }
 
@@ -141,7 +150,6 @@ export interface AdminBackupPayload {
 }
 
 export const DEFAULT_ADMIN_SETTINGS: AdminSettings = {
-  whatsappNumber: '6285156000000',
   storeLynkUrl: 'https://lynk.id/nymousex',
 };
 
@@ -161,19 +169,6 @@ export function sanitizeExternalUrl(url: string | undefined, fallback = 'https:/
     return `https://${trimmed}`;
   }
   return fallback;
-}
-
-export function buildWhatsappUrl(
-  whatsappNumber: string,
-  productTitle: string,
-  customMessage?: string
-): string {
-  const digits = (whatsappNumber || DEFAULT_ADMIN_SETTINGS.whatsappNumber).replace(/[^0-9]/g, '');
-  const normalized = digits.startsWith('0') ? `62${digits.slice(1)}` : digits || '6285156000000';
-  const msg =
-    customMessage ||
-    `Halo NymouseX, saya ingin bertanya tentang produk "${productTitle}".`;
-  return `https://wa.me/${normalized}?text=${encodeURIComponent(msg)}`;
 }
 
 export function createBlockId(prefix: string): string {
@@ -334,16 +329,19 @@ export function createNewBlock(type: PageBlockType, checkoutUrl = 'https://lynk.
         label: 'Bukti & Testimoni',
         sectionTitle: 'Apa Kata Mereka yang Sudah Mempraktikkan?',
         sectionSubtitle: 'Pengalaman nyata dari pengguna produk digital NymouseX.',
-        testimonials: [
-          {
-            id: createBlockId('t-item'),
-            name: 'Raka Pratama',
-            role: 'Freelancer & Kreator Digital',
-            quote: 'Alurnya jelas banget, dari bingung mulai dari mana sampai akhirnya punya produk digital sendiri.',
-            resultTag: 'Eksekusi lebih cepat 3x',
-            rating: 5,
-          },
-        ],
+        // Kosong secara default — NymouseX hanya menampilkan ulasan yang
+        // benar-benar ada. Jangan pernah mengisi contoh/testimoni rekaan.
+        testimonials: [],
+      };
+    case 'scalev-faq':
+      return {
+        id: createBlockId('faq'),
+        type: 'scalev-faq',
+        label: 'Q&A / FAQ (Pertanyaan Umum)',
+        sectionTitle: 'Pertanyaan Umum Seputar Produk Ini',
+        sectionSubtitle:
+          'Ringkasan jawaban paling sering ditanyakan: isi materi, cocok untuk siapa, cara akses, garansi, dan pembaruan.',
+        faqs: [],
       };
     case 'scalev-pricing':
       return {
@@ -351,12 +349,11 @@ export function createNewBlock(type: PageBlockType, checkoutUrl = 'https://lynk.
         type: 'scalev-pricing',
         label: 'Box Harga & Urgensi',
         sectionTitle: 'Ambil Akses Promo Hari Ini',
-        totalValueAmount: 599000,
-        priceOriginal: 299000,
-        pricePromo: 99000,
+        totalValueAmount: 0,
+        priceOriginal: 0,
+        pricePromo: 0,
         urgencyText: 'Harga promo khusus batch aktif. Sewaktu-waktu dapat kembali ke harga normal.',
         primaryCtaLabel: 'DAPATKAN DISKONNYA SEKARANG',
-        whatsappCtaLabel: 'TANYA LEWAT WHATSAPP',
         guaranteeNote: 'Akses instan setelah pembayaran terkonfirmasi di Lynk.id.',
       };
     default:

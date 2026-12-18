@@ -1,17 +1,20 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArchiveRestore,
   ArrowLeft,
   BookOpen,
   Code,
   Edit3,
+  ExternalLink,
   Eye,
   FilePlus2,
   Heading2,
   Heading3,
   Image as ImageIcon,
   List,
+  Newspaper,
   Quote,
+  RefreshCw,
   Save,
   Search,
   Sparkles,
@@ -19,6 +22,11 @@ import {
   Upload,
 } from 'lucide-react';
 import { buildArchiveLinuxArticles } from '../data/blogStore';
+import {
+  BLOG_ARTICLE_TEMPLATES,
+  BLOG_TEMPLATE_CATEGORIES,
+  getBlogTemplateById,
+} from '../data/blogTemplates';
 import {
   BLOG_CATEGORIES,
   BLOG_TEMPLATE_LABELS,
@@ -30,9 +38,24 @@ import {
   slugifyBlogTitle,
 } from '../data/blogTypes';
 import { createBlockId, formatRupiah, ManagedProduct } from '../data/productTypes';
+import { buildArticleKeywords, shortProductName } from '../services/blogArticleComposer';
 import { generateBlogArticleContent } from '../services/generateBlogArticleContent';
 import { renderBlogMarkdown } from './BlogArticleView';
 import { ThemeAdaptiveMedia } from './ThemeAdaptiveMedia';
+
+/** Saran berita dari server (filter relevansi ketat sudah diterapkan di server). */
+interface NewsSuggestion {
+  id: string;
+  title: string;
+  url: string;
+  source: string;
+  publishedAt: string;
+  summary: string;
+  matchedProductId: string;
+  matchedProductTitle: string;
+  score: number;
+  suggestedKeyword: string;
+}
 
 interface AdminBlogManagerProps {
   articles: BlogArticle[];
@@ -80,8 +103,15 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
     products[0]?.id ?? ''
   );
   const [templateType, setTemplateType] = useState<BlogTemplateType>('tutorial');
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('tutorial');
   const [primaryKeyword, setPrimaryKeyword] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+
+  // Section A2: Saran Topik dari Berita Terbaru
+  const [newsSuggestions, setNewsSuggestions] = useState<NewsSuggestion[]>([]);
+  const [isLoadingNews, setIsLoadingNews] = useState(false);
+  const [newsError, setNewsError] = useState<string | null>(null);
+  const [newsLoadedAt, setNewsLoadedAt] = useState<string | null>(null);
 
   // Section B: Simple Blog Editor State
   const [editingArticle, setEditingArticle] = useState<BlogArticle | null>(null);
@@ -101,6 +131,61 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
     }
     return products[0]?.id ?? '';
   }, [products, selectedProductId]);
+
+  const activeProduct = useMemo(
+    () => products.find((p) => p.id === activeProductId) ?? null,
+    [products, activeProductId]
+  );
+
+  const activeTemplate = useMemo(
+    () => getBlogTemplateById(selectedTemplateId) ?? BLOG_ARTICLE_TEMPLATES[0],
+    [selectedTemplateId]
+  );
+
+  /**
+   * Auto keyword: bila kolom "Kata Kunci SEO Utama" dikosongkan, sistem
+   * membuat 1 kata kunci utama + 3–5 long-tail dari template & produk.
+   */
+  const autoKeywords = useMemo(() => {
+    if (!activeProduct || !activeTemplate) return [] as string[];
+    return buildArticleKeywords(
+      activeProduct,
+      activeTemplate,
+      primaryKeyword.trim() || undefined
+    );
+  }, [activeProduct, activeTemplate, primaryKeyword]);
+
+  const loadNewsSuggestions = async () => {
+    setIsLoadingNews(true);
+    setNewsError(null);
+    try {
+      const response = await fetch('/api/news/suggestions', {
+        headers: { Accept: 'application/json' },
+      });
+      const payload = (await response.json()) as {
+        ok?: boolean;
+        suggestions?: NewsSuggestion[];
+        error?: string;
+      };
+      if (!response.ok || !payload.ok) {
+        setNewsError(payload.error || 'Gagal memuat saran berita.');
+        setNewsSuggestions([]);
+        return;
+      }
+      setNewsSuggestions(Array.isArray(payload.suggestions) ? payload.suggestions : []);
+      setNewsLoadedAt(new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
+    } catch {
+      setNewsError('Tidak dapat menghubungi server untuk mengambil saran berita.');
+      setNewsSuggestions([]);
+    } finally {
+      setIsLoadingNews(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadNewsSuggestions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const blogStats = useMemo(() => {
     const published = articles.filter((a) => a.status === 'published').length;
@@ -148,6 +233,7 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
     try {
       const result = await generateBlogArticleContent({
         product,
+        templateId: selectedTemplateId,
         templateType,
         primaryKeyword: primaryKeyword.trim() || undefined,
       });
@@ -161,6 +247,44 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
       );
     } catch {
       onToast('Gagal membuat artikel otomatis. Silakan coba lagi.');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  /** Buat artikel dari satu saran berita terbaru. */
+  const handleGenerateFromNews = async (suggestion: NewsSuggestion) => {
+    if (isGenerating) return;
+    const product =
+      products.find((p) => p.id === suggestion.matchedProductId) ?? activeProduct;
+    if (!product) {
+      onToast('Produk terkait tidak ditemukan. Pilih produk terlebih dahulu.');
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      const result = await generateBlogArticleContent({
+        product,
+        templateId: selectedTemplateId,
+        templateType,
+        primaryKeyword: suggestion.suggestedKeyword || undefined,
+        newsSeed: {
+          title: suggestion.title,
+          source: suggestion.source,
+          url: suggestion.url,
+          summary: suggestion.summary,
+          suggestedKeyword: suggestion.suggestedKeyword,
+        },
+      });
+
+      onUpdateArticles([result.article, ...articles]);
+      openEditorForArticle(result.article);
+      onToast(
+        `Artikel dari berita "${suggestion.title.slice(0, 48)}…" berhasil dibuat dari ${product.title}.`
+      );
+    } catch {
+      onToast('Gagal membuat artikel dari berita ini. Silakan coba lagi.');
     } finally {
       setIsGenerating(false);
     }
@@ -791,16 +915,24 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="field m-0">
-                <label htmlFor="ai-blog-template">2. Pilih Template Artikel *</label>
+                <label htmlFor="ai-blog-template">
+                  2. Pilih Template Artikel * ({BLOG_ARTICLE_TEMPLATES.length} variasi)
+                </label>
                 <select
                   id="ai-blog-template"
-                  value={templateType}
-                  onChange={(e) => setTemplateType(e.target.value as BlogTemplateType)}
+                  value={selectedTemplateId}
+                  onChange={(e) => setSelectedTemplateId(e.target.value)}
                 >
-                  {(Object.keys(BLOG_TEMPLATE_LABELS) as BlogTemplateType[]).map((key) => (
-                    <option key={key} value={key}>
-                      {BLOG_TEMPLATE_LABELS[key]}
-                    </option>
+                  {BLOG_TEMPLATE_CATEGORIES.map((category) => (
+                    <optgroup key={category} label={category}>
+                      {BLOG_ARTICLE_TEMPLATES.filter((t) => t.category === category).map(
+                        (template) => (
+                          <option key={template.id} value={template.id}>
+                            {template.label}
+                          </option>
+                        )
+                      )}
+                    </optgroup>
                   ))}
                 </select>
               </div>
@@ -812,8 +944,51 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
                   type="text"
                   value={primaryKeyword}
                   onChange={(e) => setPrimaryKeyword(e.target.value)}
-                  placeholder="Misal: cara jualan ebook AI di Lynk.id"
+                  placeholder="Kosongkan → kata kunci dibuat otomatis oleh sistem"
                 />
+              </div>
+            </div>
+
+            {/* Preview template & keyword otomatis */}
+            <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/[0.05] p-3.5">
+              <div className="flex items-start gap-2.5">
+                <Sparkles className="h-4 w-4 mt-0.5 shrink-0 text-cyan-300" aria-hidden="true" />
+                <div className="min-w-0">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-300">
+                    Sudut-template · {activeTemplate?.category ?? '-'}
+                  </div>
+                  <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+                    {activeTemplate?.angle ??
+                      'Pilih template untuk melihat sudut pandang artikel.'}
+                  </p>
+
+                  <div className="mt-3">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                      {primaryKeyword.trim()
+                        ? 'Kata kunci yang dipakai'
+                        : 'Kata kunci auto (1 utama + 3–5 long-tail)'}
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {autoKeywords.map((keyword, index) => (
+                        <span
+                          key={keyword}
+                          className={`rounded-full border px-2.5 py-1 text-[11px] ${
+                            index === 0
+                              ? 'border-cyan-300/40 bg-cyan-400/10 text-cyan-200'
+                              : 'border-white/10 bg-white/[0.04] text-slate-300'
+                          }`}
+                        >
+                          {keyword}
+                        </span>
+                      ))}
+                      {autoKeywords.length === 0 && (
+                        <span className="text-[11px] text-slate-500">
+                          Pilih produk untuk melihat pratinjau keyword.
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -891,6 +1066,132 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
             </button>
           </div>
         </div>
+      </div>
+
+      {/* SECTION A2: SARAN TOPIK DARI BERITA TERBARU */}
+      <div className="admin-surface p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-mono uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+              <Newspaper className="h-3.5 w-3.5" aria-hidden="true" />
+              Saran Topik dari Berita Terbaru
+            </div>
+            <h3 className="mt-1.5 text-lg font-extrabold tracking-tight text-white">
+              Terbitkan artikel yang sedang ramai dibicarakan
+            </h3>
+            <p className="mt-1.5 text-xs text-slate-400 leading-relaxed max-w-2xl">
+              Diambil dari RSS Google News (legal, tanpa API key) lalu difilter ketat di
+              server: berita hanya ditampilkan bila benar-benar relevan dengan salah
+              satu produk NymouseX. Berita tidak relevan otomatis dilewati.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void loadNewsSuggestions()}
+            disabled={isLoadingNews}
+            className="btn btn-ghost py-2 px-4 text-xs justify-center whitespace-nowrap disabled:opacity-60"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${isLoadingNews ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            <span>{isLoadingNews ? 'Memuat…' : 'Muat Ulang'} </span>
+          </button>
+        </div>
+
+        {newsError && (
+          <div
+            role="alert"
+            className="rounded-lg border border-rose-400/35 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
+          >
+            {newsError}
+          </div>
+        )}
+
+        {!newsError && newsSuggestions.length === 0 && !isLoadingNews && (
+          <div className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-6 text-center">
+            <div className="text-xs text-slate-400">
+              Belum ada berita yang lolos filter relevansi ketat saat ini. Sistem tidak
+              memaksa memasukkan berita yang tidak relevan — coba muat ulang nanti.
+            </div>
+          </div>
+        )}
+
+        {newsSuggestions.length > 0 && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            {newsSuggestions.map((suggestion) => {
+              const suggestionProduct = products.find(
+                (p) => p.id === suggestion.matchedProductId
+              );
+              return (
+                <article
+                  key={suggestion.id}
+                  className="rounded-xl border border-white/10 bg-white/[0.025] p-4 flex flex-col gap-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full border border-cyan-300/30 bg-cyan-400/10 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-cyan-200">
+                          Relevansi {suggestion.score}
+                        </span>
+                        <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-400">
+                          {suggestion.source}
+                        </span>
+                      </div>
+                      <h4 className="mt-2 text-sm font-bold text-white leading-snug">
+                        {suggestion.title}
+                      </h4>
+                    </div>
+                  </div>
+
+                  {suggestion.summary && (
+                    <p className="text-[11px] leading-relaxed text-slate-400 line-clamp-3">
+                      {suggestion.summary}
+                    </p>
+                  )}
+
+                  <div className="text-[11px] text-slate-400">
+                    <span className="text-slate-500">Produk terkait: </span>
+                    <span className="text-slate-200">
+                      {suggestionProduct?.title ?? suggestion.matchedProductTitle}
+                    </span>
+                    <span className="text-slate-500"> · Keyword: </span>
+                    <span className="text-amber-200/90">{suggestion.suggestedKeyword}</span>
+                  </div>
+
+                  <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => void handleGenerateFromNews(suggestion)}
+                      disabled={isGenerating}
+                      className="btn btn-primary py-2 px-3.5 text-[11px] justify-center whitespace-nowrap disabled:opacity-60"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Buat Artikel dari Berita Ini</span>
+                    </button>
+                    <a
+                      href={suggestion.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-ghost py-2 px-3 text-[11px] justify-center whitespace-nowrap"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Lihat Sumber</span>
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {newsLoadedAt && (
+          <div className="text-[11px] text-slate-500">
+            Terakhir diperbarui pukul {newsLoadedAt} WIB · {newsSuggestions.length} berita
+            lolos filter relevansi.
+          </div>
+        )}
       </div>
 
       {/* SECTION C: ARTICLE CATALOG & QUICK MANAGEMENT */}

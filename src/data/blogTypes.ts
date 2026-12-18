@@ -6,6 +6,12 @@ export type BlogCategory =
 
 export type BlogTemplateType = 'tutorial' | 'case-study' | 'listicle';
 
+/**
+ * ID template artikel. Selain 3 template klasik, tersedia library 50+
+ * template variasi (lihat `src/data/blogTemplates.ts`).
+ */
+export type BlogTemplateId = string;
+
 export type BlogStatus = 'published' | 'draft';
 
 export interface BlogArticle {
@@ -18,7 +24,7 @@ export interface BlogArticle {
   keywords: string[];
   category: BlogCategory;
   status: BlogStatus;
-  templateType: BlogTemplateType;
+  templateType: BlogTemplateId;
   coverImage?: string;
   contentMarkdown: string;
   ctaBoxTitle?: string;

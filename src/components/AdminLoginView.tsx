@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Eye, EyeOff, Lock, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Loader2, Lock, Moon, ShieldCheck, Sun } from 'lucide-react';
 
 interface AdminLoginViewProps {
   theme: 'dark' | 'light';
@@ -8,9 +8,11 @@ interface AdminLoginViewProps {
   onBackToSite: () => void;
 }
 
-const ADMIN_USERNAME = 'NymouseX';
-const ADMIN_PASSWORD = '@Rizky2006';
-
+/**
+ * Login admin tervalidasi di SERVER (`POST /api/admin/login`).
+ * Kredensial hanya dibaca dari environment variable server
+ * (ADMIN_USERNAME / ADMIN_PASSWORD) — tidak pernah ada di bundle frontend.
+ */
 export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
   theme,
   onToggleTheme,
@@ -21,16 +23,52 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting) return;
+
     const trimmedUser = username.trim();
-    if (trimmedUser === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
-      setError(null);
-      onLoginSuccess(trimmedUser);
+    if (!trimmedUser || !password) {
+      setError('Username dan password wajib diisi.');
       return;
     }
-    setError('Username atau password tidak sesuai. Silakan periksa kembali.');
+
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ username: trimmedUser, password }),
+      });
+
+      let payload: { ok?: boolean; username?: string; error?: string } = {};
+      try {
+        payload = (await response.json()) as typeof payload;
+      } catch {
+        payload = {};
+      }
+
+      if (!response.ok || !payload.ok) {
+        setError(
+          payload.error ||
+            'Gagal masuk. Periksa username & password, lalu coba lagi.'
+        );
+        setSubmitting(false);
+        return;
+      }
+
+      onLoginSuccess(payload.username || trimmedUser);
+    } catch {
+      setError(
+        'Tidak dapat menghubungi server. Pastikan koneksi internet aktif lalu coba lagi.'
+      );
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -145,16 +183,26 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
 
             <button
               type="submit"
-              className="btn btn-primary w-full justify-center py-3.5 text-sm"
+              disabled={submitting}
+              className="btn btn-primary w-full justify-center py-3.5 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <Lock className="h-4 w-4" aria-hidden="true" />
-              <span>Masuk ke Admin Dashboard</span>
+              {submitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Lock className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>
+                {submitting ? 'Memverifikasi…' : 'Masuk ke Admin Dashboard'}
+              </span>
             </button>
           </form>
 
           <div className="mt-5 pt-4 border-t border-white/10 flex items-center gap-2 text-[11px] text-slate-400">
             <ShieldCheck className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
-            <span>Sesi login tersimpan lokal di browser hingga Anda menekan Logout.</span>
+            <span>
+              Login divalidasi di server melalui environment variable terproteksi. Sesi
+              berakhir otomatis setelah 8 jam.
+            </span>
           </div>
         </div>
       </div>

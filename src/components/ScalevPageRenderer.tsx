@@ -4,13 +4,12 @@ import {
   ArrowDown,
   ArrowUpRight,
   CheckCircle2,
+  ChevronDown,
   Gift,
-  MessageCircle,
   ShieldCheck,
   Star,
 } from 'lucide-react';
 import {
-  buildWhatsappUrl,
   formatRupiah,
   ManagedProduct,
   PageBlock,
@@ -20,28 +19,23 @@ import { ThemeAdaptiveMedia } from './ThemeAdaptiveMedia';
 
 interface ScalevPageRendererProps {
   product: ManagedProduct;
-  whatsappNumber: string;
   previewDevice?: 'desktop' | 'mobile';
   isEditorPreview?: boolean;
   activeBlockId?: string | null;
   onSelectBlock?: (blockId: string) => void;
   onTrackBuyClick?: (productId: string) => void;
-  onTrackWhatsappClick?: (productId: string) => void;
 }
 
 export const ScalevPageRenderer: React.FC<ScalevPageRendererProps> = ({
   product,
-  whatsappNumber,
   previewDevice = 'desktop',
   isEditorPreview = false,
   activeBlockId = null,
   onSelectBlock,
   onTrackBuyClick,
-  onTrackWhatsappClick,
 }) => {
   const isMobileFrame = previewDevice === 'mobile';
   const defaultCheckoutUrl = sanitizeExternalUrl(product.checkoutUrl);
-  const whatsappUrl = buildWhatsappUrl(whatsappNumber, product.title);
 
   const scrollToPricing = () => {
     const targetId = isEditorPreview
@@ -208,11 +202,9 @@ export const ScalevPageRenderer: React.FC<ScalevPageRendererProps> = ({
         const ctaClass =
           styleType === 'red'
             ? 'scalev-red-cta'
-            : styleType === 'whatsapp'
-              ? 'scalev-wa-cta'
-              : styleType === 'outline'
-                ? 'btn btn-ghost'
-                : 'btn btn-primary';
+            : styleType === 'outline'
+              ? 'btn btn-ghost'
+              : 'btn btn-primary';
 
         return (
           <section className="scalev-cta-band text-center">
@@ -225,17 +217,6 @@ export const ScalevPageRenderer: React.FC<ScalevPageRendererProps> = ({
                 <span>{block.ctaLabel || 'AKU MAU SOLUSINYA'}</span>
                 <ArrowDown className="h-4 w-4 shrink-0" aria-hidden="true" />
               </button>
-            ) : action === 'whatsapp' ? (
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => onTrackWhatsappClick?.(product.id)}
-                className={`${ctaClass} w-full sm:w-auto min-w-[260px] inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl text-sm md:text-base font-extrabold tracking-wide`}
-              >
-                <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{block.ctaLabel || 'TANYA LEWAT WHATSAPP'}</span>
-              </a>
             ) : (
               <a
                 href={sanitizeExternalUrl(block.ctaUrl, defaultCheckoutUrl)}
@@ -357,7 +338,9 @@ export const ScalevPageRenderer: React.FC<ScalevPageRendererProps> = ({
                             {bonus.title}
                           </div>
                           <span className="text-[11px] font-mono text-slate-300 tabular-nums">
-                            Senilai {formatRupiah(bonus.valueAmount)}
+                            {bonus.valueAmount > 0
+                              ? `Senilai ${formatRupiah(bonus.valueAmount)}`
+                              : 'Sudah termasuk dalam paket'}
                           </span>
                         </div>
                       }
@@ -375,14 +358,24 @@ export const ScalevPageRenderer: React.FC<ScalevPageRendererProps> = ({
                   </p>
 
                   <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2 text-xs tabular-nums">
-                    <span className="text-slate-400 line-through">
-                      Nilai {formatRupiah(bonus.valueAmount)}
-                    </span>
+                    {bonus.valueAmount > 0 ? (
+                      <span className="text-slate-400 line-through">
+                        Nilai {formatRupiah(bonus.valueAmount)}
+                      </span>
+                    ) : (
+                      <span className="text-slate-400">Termasuk dalam paket utama</span>
+                    )}
                     <span className="font-extrabold scalev-free-tag">GRATIS</span>
                   </div>
                 </div>
               ))}
             </div>
+
+            {block.totalValueNote && (
+              <div className="mt-6 scalev-value-banner text-sm text-slate-200 leading-relaxed">
+                {block.totalValueNote}
+              </div>
+            )}
           </section>
         );
       }
@@ -456,8 +449,16 @@ export const ScalevPageRenderer: React.FC<ScalevPageRendererProps> = ({
       case 'scalev-pricing': {
         const promo = block.pricePromo ?? product.pricePromo;
         const original = block.priceOriginal ?? product.priceOriginal;
-        const totalValue = block.totalValueAmount ?? Math.max(original * 2, promo * 4);
-        const savings = Math.max(0, totalValue - promo);
+        const totalValue = block.totalValueAmount ?? 0;
+        // "Hemat" hanya dihitung dari harga coret resmi. Bila Lynk.id tidak
+        // menampilkan harga coret, tidak ada angka hemat/diskon yang dikarang.
+        const hasOfficialOriginal = original > 0 && original > promo;
+        const hasTotalValue = totalValue > 0;
+        const savings = hasOfficialOriginal ? original - promo : 0;
+        const discountPercent =
+          hasOfficialOriginal && original > 0
+            ? Math.floor(((original - promo) / original) * 100)
+            : 0;
         const checkoutHref = sanitizeExternalUrl(block.ctaUrl, defaultCheckoutUrl);
 
         return (
@@ -478,18 +479,22 @@ export const ScalevPageRenderer: React.FC<ScalevPageRendererProps> = ({
             </h2>
 
             <div className="mt-6 max-w-md mx-auto space-y-1.5 tabular-nums">
-              <div className="text-xs md:text-sm text-slate-400">
-                Total Nilai Paket + Semua Bonus:{' '}
-                <span className="line-through text-slate-300">
-                  {formatRupiah(totalValue)}
-                </span>
-              </div>
-              <div className="text-sm md:text-base text-slate-400">
-                Harga Normal:{' '}
-                <span className="line-through text-rose-300 font-semibold">
-                  {formatRupiah(original)}
-                </span>
-              </div>
+              {hasTotalValue && (
+                <div className="text-xs md:text-sm text-slate-400">
+                  Total Nilai Paket + Semua Bonus:{' '}
+                  <span className="line-through text-slate-300">
+                    {formatRupiah(totalValue)}
+                  </span>
+                </div>
+              )}
+              {hasOfficialOriginal && (
+                <div className="text-sm md:text-base text-slate-400">
+                  Harga Normal:{' '}
+                  <span className="line-through text-rose-300 font-semibold">
+                    {formatRupiah(original)}
+                  </span>
+                </div>
+              )}
               <div className="pt-2">
                 <div className="text-xs font-mono uppercase tracking-wider text-cyan-300">
                   Investasi Promo Hari Ini
@@ -503,39 +508,41 @@ export const ScalevPageRenderer: React.FC<ScalevPageRendererProps> = ({
                 </div>
                 {savings > 0 && (
                   <div className="mt-1.5 text-xs font-semibold scalev-free-tag">
-                    Hemat {formatRupiah(savings)} untuk pemesanan batch ini
+                    Hemat {formatRupiah(savings)}
+                    {discountPercent > 0 ? ` (${discountPercent}%)` : ''} untuk pemesanan batch
+                    ini
                   </div>
                 )}
               </div>
             </div>
 
-            {block.urgencyText && (
-              <p className="mt-4 text-xs md:text-sm text-amber-100 max-w-lg mx-auto leading-relaxed">
-                {block.urgencyText}
-              </p>
+            {(block.urgencyText || block.stockNote) && (
+              <div className="mt-4 max-w-lg mx-auto space-y-1.5">
+                {block.urgencyText && (
+                  <p className="text-xs md:text-sm text-amber-100 leading-relaxed">
+                    {block.urgencyText}
+                  </p>
+                )}
+                {block.stockNote && (
+                  <p className="text-xs md:text-sm text-rose-200 leading-relaxed inline-flex items-center gap-1.5">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{block.stockNote}</span>
+                  </p>
+                )}
+              </div>
             )}
 
-            <div className="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-xl mx-auto">
+            {/* Hanya satu tombol utama. Box harga tetap simetris & center. */}
+            <div className="mt-7 flex flex-col items-stretch sm:items-center justify-center max-w-xl mx-auto">
               <a
                 href={checkoutHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => onTrackBuyClick?.(product.id)}
-                className="scalev-red-cta flex-1 inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-sm md:text-base font-extrabold tracking-wide whitespace-nowrap"
+                className="scalev-red-cta w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-sm md:text-base font-extrabold tracking-wide whitespace-nowrap"
               >
                 <span>{block.primaryCtaLabel || 'DAPATKAN DISKONNYA SEKARANG'}</span>
                 <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-              </a>
-
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => onTrackWhatsappClick?.(product.id)}
-                className="scalev-wa-cta inline-flex items-center justify-center gap-2 px-5 py-4 rounded-xl text-xs md:text-sm font-bold whitespace-nowrap"
-              >
-                <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{block.whatsappCtaLabel || 'TANYA LEWAT WHATSAPP'}</span>
               </a>
             </div>
 
@@ -651,11 +658,9 @@ export const ScalevPageRenderer: React.FC<ScalevPageRendererProps> = ({
         const ctaClass =
           styleType === 'red'
             ? 'scalev-red-cta'
-            : styleType === 'whatsapp'
-              ? 'scalev-wa-cta'
-              : styleType === 'outline'
-                ? 'btn btn-ghost'
-                : 'btn btn-primary';
+            : styleType === 'outline'
+              ? 'btn btn-ghost'
+              : 'btn btn-primary';
 
         return (
           <section className="scalev-cta-band text-center">
@@ -668,17 +673,6 @@ export const ScalevPageRenderer: React.FC<ScalevPageRendererProps> = ({
                 <span>{block.ctaLabel || 'Lihat Penawaran'}</span>
                 <ArrowDown className="h-4 w-4" aria-hidden="true" />
               </button>
-            ) : action === 'whatsapp' ? (
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => onTrackWhatsappClick?.(product.id)}
-                className={`${ctaClass} inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-sm font-bold`}
-              >
-                <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                <span>{block.ctaLabel || 'Hubungi WhatsApp'}</span>
-              </a>
             ) : (
               <a
                 href={sanitizeExternalUrl(block.ctaUrl, defaultCheckoutUrl)}
@@ -694,6 +688,49 @@ export const ScalevPageRenderer: React.FC<ScalevPageRendererProps> = ({
             {block.ctaSubtext && (
               <p className="mt-2.5 text-xs text-slate-400">{block.ctaSubtext}</p>
             )}
+          </section>
+        );
+      }
+
+      case 'scalev-faq': {
+        const faqs = block.faqs ?? [];
+        if (faqs.length === 0) return null;
+        return (
+          <section className="scalev-section">
+            <div className="max-w-3xl">
+              <div className="text-xs font-mono uppercase tracking-wider text-cyan-300">
+                Q&A · Pertanyaan Umum
+              </div>
+              <h2
+                className={`mt-2 font-extrabold tracking-tight text-white leading-tight text-balance ${
+                  isMobileFrame ? 'text-xl' : 'text-2xl md:text-3xl'
+                }`}
+              >
+                {block.sectionTitle || 'Pertanyaan Umum Seputar Produk Ini'}
+              </h2>
+              {block.sectionSubtitle && (
+                <p className="mt-3 text-sm md:text-[15px] text-slate-300 leading-relaxed">
+                  {block.sectionSubtitle}
+                </p>
+              )}
+            </div>
+
+            <div className="mt-6 max-w-3xl divide-y divide-white/10 border-y border-white/10">
+              {faqs.map((faq, idx) => (
+                <details key={faq.id || idx} className="group py-4">
+                  <summary className="flex cursor-pointer list-none items-start justify-between gap-4 text-sm md:text-base font-bold text-white leading-snug [&::-webkit-details-marker]:hidden">
+                    <span>{faq.q}</span>
+                    <ChevronDown
+                      className="h-4 w-4 shrink-0 mt-1 text-cyan-300 transition-transform duration-300 group-open:rotate-180"
+                      aria-hidden="true"
+                    />
+                  </summary>
+                  <p className="mt-2.5 text-sm md:text-[15px] text-slate-300 leading-relaxed m-0">
+                    {faq.a}
+                  </p>
+                </details>
+              ))}
+            </div>
           </section>
         );
       }

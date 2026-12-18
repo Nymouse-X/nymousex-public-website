@@ -5,8 +5,14 @@
  * 1. Berjalan langsung & bebas error di mode prototype client-side.
  * 2. Siap dihubungkan ke Gemini API route di Vercel (via env `VITE_BLOG_GENERATOR_API`)
  *    tanpa merombak UI Admin Dashboard maupun Blog Editor.
+ * 3. Memakai library 50+ template (`src/data/blogTemplates.ts`) sehingga
+ *    artikel harian tidak terasa berulang.
  */
 
+import {
+  BLOG_ARTICLE_TEMPLATES,
+  BlogArticleTemplate,
+} from '../data/blogTemplates';
 import {
   BlogArticle,
   BlogCategory,
@@ -15,19 +21,37 @@ import {
   slugifyBlogTitle,
 } from '../data/blogTypes';
 import { createBlockId, formatRupiah, ManagedProduct } from '../data/productTypes';
+import {
+  composeArticle,
+  resolveTemplate,
+  shortProductName,
+} from './blogArticleComposer';
 
 export interface GenerateBlogArticleInput {
   product: ManagedProduct;
-  templateType: BlogTemplateType;
+  /** Template ID dari library 50+ template (opsional). */
+  templateId?: string;
+  /** Template legacy (tutorial / case-study / listicle) — tetap didukung. */
+  templateType?: BlogTemplateType;
   primaryKeyword?: string;
+  /** Sumber berita bila artikel dibuat dari panel saran berita. */
+  newsSeed?: {
+    title: string;
+    source: string;
+    url: string;
+    summary: string;
+    suggestedKeyword?: string;
+  };
 }
 
 export interface GeneratedBlogArticleResult {
   article: BlogArticle;
   source: 'local-seo-generator' | 'vercel-gemini-api';
+  keywords: string[];
+  usedTemplateId: string;
 }
 
-function mapProductCategoryToBlogCategory(product: ManagedProduct): BlogCategory {
+export function mapProductCategoryToBlogCategory(product: ManagedProduct): BlogCategory {
   if (product.category === 'Ads & Growth') return 'Ads & Growth';
   if (product.category === 'Claude & Motion' || product.category === 'AI Subscription') {
     return 'Tutorial & Tools';
@@ -35,16 +59,22 @@ function mapProductCategoryToBlogCategory(product: ManagedProduct): BlogCategory
   return 'AI & Bisnis Digital';
 }
 
-function cleanShortProductName(title: string): string {
-  return title.split(/[–—]/)[0].trim() || title.trim();
-}
+/** Mapping template legacy → ID template modern. */
+const LEGACY_TEMPLATE_MAP: Record<BlogTemplateType, string> = {
+  tutorial: 'tutorial',
+  'case-study': 'case-study',
+  listicle: 'listicle',
+};
 
 export async function generateBlogArticleContent(
   input: GenerateBlogArticleInput
 ): Promise<GeneratedBlogArticleResult> {
-  const { product, templateType, primaryKeyword } = input;
-  const shortName = cleanShortProductName(product.title);
-  const keyword = (primaryKeyword || shortName).trim();
+  const { product, templateId, templateType, primaryKeyword, newsSeed } = input;
+  const shortName = shortProductName(product);
+  const resolvedTemplate: BlogArticleTemplate = resolveTemplate(
+    templateId || (templateType ? LEGACY_TEMPLATE_MAP[templateType] : undefined)
+  );
+  const keyword = (primaryKeyword || newsSeed?.suggestedKeyword || '').trim();
 
   // Optional Vercel Gemini API route hook
   const apiEndpoint = import.meta.env.VITE_BLOG_GENERATOR_API as string | undefined;
@@ -57,14 +87,24 @@ export async function generateBlogArticleContent(
           productId: product.id,
           productTitle: product.title,
           productSummary: product.fullDescription || product.summary,
-          templateType,
+          templateId: resolvedTemplate.id,
+          templateType: templateType ?? resolvedTemplate.id,
           primaryKeyword: keyword,
+          newsSeed,
         }),
       });
       if (response.ok) {
-        const data = (await response.json()) as { article?: BlogArticle };
+        const data = (await response.json()) as {
+          article?: BlogArticle;
+          keywords?: string[];
+        };
         if (data.article && data.article.title && data.article.contentMarkdown) {
-          return { article: data.article, source: 'vercel-gemini-api' };
+          return {
+            article: data.article,
+            source: 'vercel-gemini-api',
+            keywords: data.article.keywords ?? [],
+            usedTemplateId: data.article.templateType || resolvedTemplate.id,
+          };
         }
       }
     } catch {
@@ -73,156 +113,45 @@ export async function generateBlogArticleContent(
   }
 
   const blogCategory = mapProductCategoryToBlogCategory(product);
-  const topProblems =
-    product.problemsSolved.length > 0
-      ? product.problemsSolved.slice(0, 4)
-      : [
-          `Bingung menyusun urutan langkah yang efektif saat mempelajari ${keyword}`,
-          'Terlalu banyak tutorial terpencar sehingga eksekusi sering tertunda',
-          'Kesulitan menjaga kualitas hasil agar konsisten dan siap dipublikasikan',
-        ];
+  const priceLabel = product.pricePromo ? formatRupiah(product.pricePromo) : '';
 
-  const topBenefits =
-    product.benefits.length > 0
-      ? product.benefits.slice(0, 5)
-      : [
-          `Alur kerja terstruktur dari nol hingga hasil siap pakai bersama ${shortName}`,
-          'Menghemat waktu riset dan uji coba yang sering membuat pemula berhenti di tengah jalan',
-          'Panduan praktis yang bisa langsung dipraktikkan hari ini',
-        ];
-
-  const topModules = product.modules.slice(0, 4);
-
-  let title = '';
-  let excerpt = '';
-  let contentMarkdown = '';
-
-  if (templateType === 'tutorial') {
-    title = `Panduan Lengkap ${keyword}: Langkah Praktis dari Nol Menggunakan ${shortName}`;
-    excerpt = `Pelajari alur kerja terstruktur untuk menguasai ${keyword} dengan cepat menggunakan pendekatan praktis dari ${shortName}, cocok untuk pemula hingga kreator.`;
-    contentMarkdown = `## Mengapa ${keyword} Penting Dikuasai Sekarang?
-
-Di tengah cepatnya perkembangan ekosistem digital saat ini, menguasai **${keyword}** dengan alur kerja yang tepat menjadi pembeda utama antara orang yang hanya menonton teori dan mereka yang benar-benar menghasilkan karya nyata.
-
-Namun pada praktiknya, banyak pemula dan kreator masih tersendat oleh beberapa kendala berikut:
-
-${topProblems.map((p) => `- ${p}`).join('\n')}
-
-## Persiapan Awal Sebelum Mempraktikkan ${keyword}
-
-Sebelum masuk ke eksekusi teknis, pastikan Anda memiliki target hasil yang terukur. Fokuslah pada satu proyek atau satu tujuan konkret terlebih dahulu agar progres terasa nyata dalam 7 hari pertama.
-
-### Langkah 1: Pahami Peta Kerja & Struktur Inti
-${product.fullDescription || product.summary}
-
-### Langkah 2: Ikuti Tahapan Eksekusi Secara Berurutan
-Agar tidak kewalahan, pecah proses belajar menjadi langkah kecil yang bisa langsung dicentang satu per satu:
-
-${(topModules.length > 0
-  ? topModules.map((m) => `- **${m.title}**: ${m.summary}`)
-  : topBenefits.map((b) => `- ${b}`)
-).join('\n')}
-
-### Langkah 3: Evaluasi Hasil & Optimalkan Kecepatan Kerja
-Setelah versi pertama selesai, lakukan evaluasi sederhana berdasarkan respons audiens atau kualitas output. Dengan template dan sistem yang tepat, pengulangan proyek kedua dan ketiga akan jauh lebih cepat.
-
-## Kesimpulan & Langkah Berikutnya
-
-Anda tidak harus memulai dari nol sendirian. Menggunakan panduan siap pakai seperti **${shortName}** membantu memangkas waktu trial-and-error dan memberi arah yang jelas sejak hari pertama.
-
-> Rekomendasi: Jika Anda ingin mengakses seluruh panduan, template, dan bonus pendamping secara lengkap dengan harga promo ${formatRupiah(product.pricePromo)}, klik kartu penawaran di bawah artikel ini.`;
-  } else if (templateType === 'case-study') {
-    title = `Bedah Lengkap ${shortName}: Solusi Praktis untuk ${keyword} Tanpa Ribet`;
-    excerpt = `Review dan bedah mendalam bagaimana ${shortName} membantu menyelesaikan kendala ${keyword} secara terstruktur, lengkap dengan rincian isi paket dan siapa yang paling cocok menggunakannya.`;
-    contentMarkdown = `## Latar Belakang Masalah di Balik ${keyword}
-
-Banyak orang sudah mencoba berbagai cara untuk menuntaskan **${keyword}**, tetapi hasilnya sering kali tidak sebanding dengan waktu yang dihabiskan. Umumnya ada pola hambatan yang berulang:
-
-${topProblems.map((p) => `- ${p}`).join('\n')}
-
-## Bedah Solusi: Apa yang Ditawarkan ${shortName}?
-
-**${product.title}** dirancang khusus sebagai jawaban praktis atas hambatan tersebut. ${product.fullDescription || product.summary}
-
-### Poin Nilai Utama di Dalam Paket
-Berikut rangkuman keunggulan yang paling terasa saat mempraktikkan materi di dalamnya:
-
-${topBenefits.map((b) => `- ${b}`).join('\n')}
-
-### Siapa yang Paling Cocok Menggunakan ${shortName}?
-- Pemula yang ingin jalur belajar runtut tanpa harus meraba-raba dari awal.
-- Kreator konten, freelancer, maupun online seller yang ingin mempercepat produksi dan eksekusi harian.
-- Siapa saja yang mencari panduan langsung praktik dengan investasi hemat (${formatRupiah(product.pricePromo)}).
-
-## Ringkasan Bedah Produk
-
-Dibandingkan menghabiskan berminggu-minggu mencoba sendiri secara acak, memiliki kerangka kerja teruji dari **${shortName}** membuat Anda bisa langsung fokus pada hasil.
-
-> Lihat rincian modul lengkap, bonus eksklusif, serta penawaran promo terbarunya melalui kartu produk di akhir halaman ini.`;
-  } else {
-    // listicle
-    title = `5 Tips Cepat Menguasai ${keyword} Lebih Efisien (Panduan ${shortName})`;
-    excerpt = `Kumpulan tips praktis dan langsung pakai untuk mempercepat hasil ${keyword} tanpa perlu skill teknis rumit—dirangkum dari alur kerja ${shortName}.`;
-    contentMarkdown = `## Ingin Hasil ${keyword} Lebih Cepat Tanpa Buang Waktu?
-
-Sering kali yang membuat progres lambat bukanlah kurangnya niat, melainkan cara eksekusi yang masih berputar-putar. Terapkan **5 tips ringkas** berikut untuk mempercepat hasil Anda di bidang **${keyword}**.
-
-## 1. Mulai dari Masalah Spesifik, Bukan Kesempurnaan
-Hindari menunggu semua terasa sempurna sebelum mulai. Fokus selesaikan satu masalah paling mendesak dari daftar kendala berikut:
-
-${topProblems.slice(0, 3).map((p) => `- ${p}`).join('\n')}
-
-## 2. Gunakan Kerangka Kerja & Template Siap Pakai
-Jangan selalu memulai dari halaman kosong. Memakai struktur yang sudah teruji memangkas hingga separuh waktu pengerjaan Anda.
-
-## 3. Fokus pada Output yang Terukur
-${topBenefits[0] || `Bangun kebiasaan menuntaskan satu deliverables nyata setiap sesi praktik ${keyword}.`}
-
-## 4. Terapkan Urutan Materi Secara Bertahap
-${topBenefits.slice(1, 4).map((b) => `- ${b}`).join('\n')}
-
-## 5. Manfaatkan Panduan Lengkap untuk Mempercepat Skala
-Jika Anda ingin melompat lebih cepat tanpa mengulang kesalahan umum pemula, **${shortName}** merangkum seluruh alur kerja, contoh, dan bonus pendamping dalam satu paket ringkas.
-
-> Cek detail lengkap dan harga promo ${formatRupiah(product.pricePromo)} melalui kartu penawaran resmi di bawah ini.`;
-  }
+  const composed = composeArticle({
+    product,
+    template: resolvedTemplate,
+    primaryKeyword: keyword || undefined,
+    priceLabel,
+    newsSeed: newsSeed
+      ? {
+          title: newsSeed.title,
+          source: newsSeed.source,
+          url: newsSeed.url,
+          summary: newsSeed.summary,
+        }
+      : undefined,
+  });
 
   const now = new Date().toISOString();
-  const slug = `${slugifyBlogTitle(title)}-${Date.now().toString(36).slice(-3)}`;
-  const metaDescription =
-    excerpt.length > 158 ? `${excerpt.slice(0, 155)}...` : excerpt;
-
-  const keywords = Array.from(
-    new Set(
-      [
-        keyword.toLowerCase(),
-        shortName.toLowerCase(),
-        product.category.toLowerCase(),
-        'nymousex',
-        'produk digital',
-      ].filter(Boolean)
-    )
-  );
+  const slug = `${slugifyBlogTitle(composed.title)}-${Date.now().toString(36).slice(-3)}`;
 
   const article: BlogArticle = {
     id: createBlockId('blog'),
-    title,
+    title: composed.title,
     slug,
-    excerpt,
-    metaTitle: `${title} | NymouseX`,
-    metaDescription,
-    keywords,
+    excerpt: composed.excerpt,
+    metaTitle: composed.metaTitle,
+    metaDescription: composed.metaDescription,
+    keywords: composed.keywords,
     category: blogCategory,
     status: 'published',
-    templateType,
+    templateType: composed.templateId,
     coverImage: product.darkImage || product.imageUrl || undefined,
-    contentMarkdown,
+    contentMarkdown: composed.contentMarkdown,
     ctaBoxTitle: `Siap Mempraktikkan ${shortName} Hari Ini?`,
-    ctaBoxDescription: `Akses panduan lengkap ${product.title} beserta bonus eksklusifnya dengan harga promo ${formatRupiah(product.pricePromo)}.`,
+    ctaBoxDescription: `Akses panduan lengkap ${product.title} beserta bonus eksklusifnya dengan harga promo ${priceLabel || 'harga promo resmi di Lynk.id'}.`,
     ctaBoxButtonLabel: `Lihat Detail ${shortName}`,
     relatedProductId: product.id,
     views: 1,
-    readTimeMinutes: estimateReadTimeMinutes(contentMarkdown),
+    readTimeMinutes: estimateReadTimeMinutes(composed.contentMarkdown),
     publishedAt: now,
     updatedAt: now,
     isFeatured: true,
@@ -231,5 +160,9 @@ Jika Anda ingin melompat lebih cepat tanpa mengulang kesalahan umum pemula, **${
   return {
     article,
     source: 'local-seo-generator',
+    keywords: composed.keywords,
+    usedTemplateId: composed.templateId,
   };
 }
+
+export { BLOG_ARTICLE_TEMPLATES };

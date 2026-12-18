@@ -116,7 +116,7 @@ export const SERVICES: ServiceItem[] = [
     no: '02',
     title: 'Restaurant & F&B',
     desc: 'Website untuk restoran, kafe, dan bisnis kuliner dengan menu yang mudah dijelajahi di HP, jam operasional, lokasi, dan tombol reservasi.',
-    deliverable: 'Digital menu · Maps & WhatsApp CTA',
+    deliverable: 'Digital menu · Maps & CTA Reservasi',
     icon: 'fnb',
   },
   {
@@ -136,7 +136,7 @@ export const SERVICES: ServiceItem[] = [
   {
     no: '05',
     title: 'Product Catalog',
-    desc: 'Katalog online rapi untuk UMKM dan brand lokal agar pelanggan mudah mencari varian produk dan langsung checkout via WhatsApp/Lynk.id.',
+    desc: 'Katalog online rapi untuk UMKM dan brand lokal agar pelanggan mudah mencari varian produk dan langsung checkout via Lynk.id.',
     deliverable: 'Filter kategori · Detail produk',
     icon: 'catalog',
   },
@@ -210,7 +210,7 @@ export const PORTFOLIO_PROJECTS: ProjectCaseStudy[] = [
     deliverables: [
       'Menu kopi & pastry dengan kategori rapi',
       'Story brand & galeri suasana kedai',
-      'Integrasi peta lokasi & tombol reservasi WhatsApp',
+      'Integrasi peta lokasi & tombol reservasi',
     ],
     outcomeNote: 'Konsep eksplorasi desain studio untuk bisnis F&B.',
   },
@@ -254,7 +254,7 @@ export const PORTFOLIO_PROJECTS: ProjectCaseStudy[] = [
     deliverables: [
       'Katalog koleksi dengan filter kategori produk',
       'Detail produk & catatan material',
-      'Siap dihubungkan ke checkout WhatsApp atau Lynk.id',
+      'Siap dihubungkan ke checkout Lynk.id',
     ],
     outcomeNote: 'Konsep eksplorasi desain studio untuk brand lokal.',
   },

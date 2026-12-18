@@ -16,6 +16,11 @@ import { OrbitalStage } from './components/OrbitalStage';
 import { ProductDetailView } from './components/ProductDetailView';
 import { ReviewsSection } from './components/ReviewsSection';
 import { loadBlogArticles, saveBlogArticles } from './data/blogStore';
+import {
+  CanonicalBlogArticle,
+  CanonicalBlogManifestItem,
+  canonicalToBlogArticle,
+} from './data/blogCanonical';
 import { BlogArticle } from './data/blogTypes';
 import { getCheckoutConfig, ProductCheckoutConfig } from './data/checkoutConfig';
 import { DigitalProduct } from './data/marketplaceData';
@@ -78,18 +83,45 @@ interface AdminAuthState {
   username: string;
 }
 
-function loadAdminAuth(): AdminAuthState {
-  if (typeof window === 'undefined') return { loggedIn: false, username: '' };
+/**
+ * Status login admin ditentukan oleh SESI SERVER (cookie HttpOnly),
+ * bukan oleh localStorage. Token sesi hanya hidup di cookie server
+ * sehingga kredensial tidak pernah tersimpan di browser.
+ */
+const EMPTY_ADMIN_AUTH: AdminAuthState = { loggedIn: false, username: '' };
+
+async function fetchAdminSession(): Promise<AdminAuthState> {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEYS.ADMIN_AUTH);
-    if (!raw) return { loggedIn: false, username: '' };
-    const parsed = JSON.parse(raw) as Partial<AdminAuthState>;
-    if (parsed.loggedIn && typeof parsed.username === 'string') {
-      return { loggedIn: true, username: parsed.username };
+    const response = await fetch('/api/admin/session', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) return EMPTY_ADMIN_AUTH;
+    const payload = (await response.json()) as {
+      ok?: boolean;
+      loggedIn?: boolean;
+      username?: string;
+    };
+    if (payload.ok && payload.loggedIn && typeof payload.username === 'string') {
+      return { loggedIn: true, username: payload.username };
     }
-    return { loggedIn: false, username: '' };
+    return EMPTY_ADMIN_AUTH;
   } catch {
-    return { loggedIn: false, username: '' };
+    return EMPTY_ADMIN_AUTH;
+  }
+}
+
+async function revokeAdminSession(): Promise<void> {
+  try {
+    await fetch('/api/admin/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+  } catch {
+    // Abaikan — status lokal tetap di-reset.
   }
 }
 
@@ -111,10 +143,22 @@ function parseBlogRouteFromPath(pathname: string): BlogRoute {
   return { mode: 'none' };
 }
 
+/** Query param `?produk=<id>` — membuat halaman detail produk bisa di-index. */
+function readProductIdFromLocation(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const value = new URLSearchParams(window.location.search).get('produk');
+    return value && value.trim() ? value.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 function pushBrowserPath(path: string): void {
   if (typeof window === 'undefined') return;
   try {
-    if (window.location.pathname !== path) {
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (current !== path) {
       window.history.pushState({}, '', path);
     }
   } catch {
@@ -135,6 +179,10 @@ export default function App() {
   // Dynamic Managed Products, Blog Articles, Click Analytics, Contact Inbox & Admin Settings (localStorage persisted)
   const [products, setProducts] = useState<ManagedProduct[]>(() => loadManagedProducts());
   const [articles, setArticles] = useState<BlogArticle[]>(() => loadBlogArticles());
+  // Artikel kanonik dari server (file markdown di content/blog/) — sumber
+  // kebenaran untuk URL /blog/<slug>, sitemap.xml, dan SSR.
+  const [canonicalManifest, setCanonicalManifest] = useState<CanonicalBlogManifestItem[]>([]);
+  const [canonicalFull, setCanonicalFull] = useState<Record<string, CanonicalBlogArticle>>({});
   const [clickStats, setClickStats] = useState<ClickStatsMap>(() => loadClickStats());
   const [adminSettings, setAdminSettings] = useState<AdminSettings>(() => loadAdminSettings());
   const [contactMessages, setContactMessages] = useState<ContactMessage[]>(() =>
@@ -143,8 +191,10 @@ export default function App() {
 
   // Navigation Mode: Storefront vs Blog vs Admin Portal (Login / Dashboard)
   const [adminMode, setAdminMode] = useState(false);
-  const [adminAuth, setAdminAuth] = useState<AdminAuthState>(() => loadAdminAuth());
-  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+  const [adminAuth, setAdminAuth] = useState<AdminAuthState>(EMPTY_ADMIN_AUTH);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(() =>
+    readProductIdFromLocation()
+  );
   const [blogRoute, setBlogRoute] = useState<BlogRoute>(() =>
     typeof window !== 'undefined'
       ? parseBlogRouteFromPath(window.location.pathname)
@@ -188,10 +238,42 @@ export default function App() {
     [products, selectedProductId]
   );
 
+  /**
+   * Gabungan artikel:
+   *  - artikel kanonik (file markdown, dari server) = sumber kebenaran,
+   *  - artikel localStorage = override admin (draft & hasil generate lokal).
+   * LocalStorage menang bila slug sama, agar hasil edit admin tidak hilang.
+   */
+  const mergedArticles = useMemo<BlogArticle[]>(() => {
+    const map = new Map<string, BlogArticle>();
+
+    for (const item of canonicalManifest) {
+      const full = canonicalFull[item.slug];
+      map.set(
+        item.slug,
+        canonicalToBlogArticle({
+          ...item,
+          contentMarkdown: full?.contentMarkdown ?? '',
+        })
+      );
+    }
+
+    for (const local of articles) {
+      if (local.status === 'draft') continue;
+      map.set(local.slug, local);
+    }
+
+    return Array.from(map.values()).sort((a, b) => {
+      const aTime = Date.parse(a.publishedAt) || 0;
+      const bTime = Date.parse(b.publishedAt) || 0;
+      return bTime - aTime;
+    });
+  }, [canonicalManifest, canonicalFull, articles]);
+
   const activeBlogArticle = useMemo(() => {
     if (blogRoute.mode !== 'article') return null;
-    return articles.find((a) => a.slug === blogRoute.slug) ?? null;
-  }, [articles, blogRoute]);
+    return mergedArticles.find((a) => a.slug === blogRoute.slug) ?? null;
+  }, [mergedArticles, blogRoute]);
 
   useScrollReveal([selectedProduct?.id ?? 'home', blogRoute.mode, adminMode]);
 
@@ -229,6 +311,7 @@ export default function App() {
     const onPopState = () => {
       const parsed = parseBlogRouteFromPath(window.location.pathname);
       setBlogRoute(parsed);
+      setSelectedProductId(readProductIdFromLocation());
       if (parsed.mode !== 'none') {
         setSelectedProductId(null);
         setAdminMode(false);
@@ -270,6 +353,17 @@ export default function App() {
   }, [adminMode, selectedProduct, activeBlogArticle, blogRoute.mode]);
 
   useEffect(() => {
+    let cancelled = false;
+    // Restore sesi admin dari cookie HttpOnly milik server.
+    fetchAdminSession().then((session) => {
+      if (!cancelled) setAdminAuth(session);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     try {
       if (adminAuth.loggedIn) {
         window.localStorage.setItem(STORAGE_KEYS.ADMIN_AUTH, JSON.stringify(adminAuth));
@@ -282,6 +376,57 @@ export default function App() {
   }, [adminAuth]);
 
   useEffect(() => {
+    let cancelled = false;
+    // Muat manifest artikel kanonik (berbasis file di server).
+    fetch('/data/blog-index.json', { headers: { Accept: 'application/json' } })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return (await response.json()) as {
+          ok?: boolean;
+          articles?: CanonicalBlogManifestItem[];
+        };
+      })
+      .then((payload) => {
+        if (cancelled || !payload || !Array.isArray(payload.articles)) return;
+        setCanonicalManifest(payload.articles);
+      })
+      .catch(() => {
+        // Offline / server belum siap — SPA tetap memakai artikel local.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Muat isi lengkap artikel kanonik yang sedang dibuka (lazy-load).
+  useEffect(() => {
+    if (blogRoute.mode !== 'article') return;
+    const slug = blogRoute.slug;
+    if (canonicalFull[slug]) return;
+    if (articles.some((a) => a.slug === slug)) return;
+
+    let cancelled = false;
+    fetch(`/data/blog/${encodeURIComponent(slug)}.json`, {
+      headers: { Accept: 'application/json' },
+    })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return (await response.json()) as { ok?: boolean; article?: CanonicalBlogArticle };
+      })
+      .then((payload) => {
+        if (cancelled || !payload?.article) return;
+        setCanonicalFull((prev) => ({ ...prev, [slug]: payload.article as CanonicalBlogArticle }));
+      })
+      .catch(() => {
+        // Abaikan — artikel tetap tampil dari metadata ringkas.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [blogRoute, canonicalFull, articles]);
+
+  useEffect(() => {
     return () => {
       if (waveTimerRef.current) {
         window.clearTimeout(waveTimerRef.current);
@@ -291,12 +436,11 @@ export default function App() {
 
   const incrementClickMetric = (
     productId: string,
-    metric: 'buyClicks' | 'whatsappClicks' | 'detailViews'
+    metric: 'buyClicks' | 'detailViews'
   ) => {
     setClickStats((prev) => {
       const current = prev[productId] ?? {
         buyClicks: 0,
-        whatsappClicks: 0,
         detailViews: 0,
       };
       return {
@@ -343,6 +487,10 @@ export default function App() {
       };
     };
 
+    // Saat tema berganti, layer backdrop-filter sementara dimatikan supaya GPU
+    // tidak menghitung ulang blur pada tiap frame. Efek 3D di hero tetap 60fps.
+    document.documentElement.classList.add('theme-transitioning');
+
     if (!prefersReducedMotion && typeof doc.startViewTransition === 'function') {
       const transition = doc.startViewTransition(() => {
         flushSync(() => {
@@ -369,6 +517,11 @@ export default function App() {
         })
         .catch(() => {
           // Safe fallback if transition skips
+        })
+        .finally(() => {
+          window.setTimeout(() => {
+            document.documentElement.classList.remove('theme-transitioning');
+          }, 120);
         });
     } else {
       document.documentElement.classList.add('theme-smooth-fallback');
@@ -376,6 +529,7 @@ export default function App() {
       setTheme(nextTheme);
       window.setTimeout(() => {
         document.documentElement.classList.remove('theme-smooth-fallback');
+        document.documentElement.classList.remove('theme-transitioning');
       }, THEME_TRANSITION_MS);
     }
   };
@@ -451,6 +605,14 @@ export default function App() {
         item.id === article.id ? { ...item, views: (item.views || 0) + 1 } : item
       )
     );
+    setCanonicalFull((prev) => {
+      const existing = prev[article.slug];
+      if (!existing) return prev;
+      return {
+        ...prev,
+        [article.slug]: { ...existing, views: (existing.views || 0) + 1 },
+      };
+    });
     setBlogRoute({ mode: 'article', slug: article.slug });
     pushBrowserPath(`/blog/${article.slug}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -459,7 +621,8 @@ export default function App() {
   const handleViewProduct = (product: DigitalProduct | ManagedProduct) => {
     setAdminMode(false);
     setBlogRoute({ mode: 'none' });
-    pushBrowserPath('/');
+    // URL kanonik detail produk → bisa di-index & di-share.
+    pushBrowserPath(`/?produk=${encodeURIComponent(product.id)}`);
     setSelectedProductId(product.id);
     incrementClickMetric(product.id, 'detailViews');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -495,7 +658,7 @@ export default function App() {
       return;
     }
     if (!isEmail && !isPhone) {
-      setBriefError('Masukkan alamat email yang valid atau nomor WhatsApp (minimal 8 digit).');
+      setBriefError('Masukkan alamat email yang valid atau nomor HP (minimal 8 digit).');
       return;
     }
     if (trimmedMessage.length < 5) {
@@ -551,7 +714,7 @@ export default function App() {
             username={adminAuth.username}
             theme={theme}
             products={products}
-            articles={articles}
+            articles={mergedArticles}
             clickStats={clickStats}
             settings={adminSettings}
             messages={contactMessages}
@@ -574,7 +737,8 @@ export default function App() {
             }}
             onPreviewArticle={handleOpenBlogArticle}
             onLogout={() => {
-              setAdminAuth({ loggedIn: false, username: '' });
+              void revokeAdminSession();
+              setAdminAuth(EMPTY_ADMIN_AUTH);
             }}
             />
           ) : (
@@ -605,15 +769,14 @@ export default function App() {
             <main>
               <ProductDetailView
                 product={selectedProduct}
-                whatsappNumber={adminSettings.whatsappNumber}
                 onBack={() => {
                   setSelectedProductId(null);
+                  pushBrowserPath('/');
                   window.setTimeout(() => {
                     document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
                   }, 50);
                 }}
                 onTrackBuyClick={(id) => incrementClickMetric(id, 'buyClicks')}
-                onTrackWhatsappClick={(id) => incrementClickMetric(id, 'whatsappClicks')}
                 onContactStudio={(productName) => {
                   setBriefForm((prev) => ({
                     ...prev,
@@ -631,7 +794,7 @@ export default function App() {
                 relatedProduct={products.find(
                   (p) => p.id === activeBlogArticle.relatedProductId
                 )}
-                relatedArticles={articles
+                relatedArticles={mergedArticles
                   .filter(
                     (a) => a.status === 'published' && a.id !== activeBlogArticle.id
                   )
@@ -650,7 +813,7 @@ export default function App() {
           ) : blogRoute.mode === 'list' || blogRoute.mode === 'article' ? (
             <main>
               <BlogListView
-                articles={articles}
+                articles={mergedArticles}
                 onReadArticle={handleOpenBlogArticle}
                 onBackHome={() => {
                   setBlogRoute({ mode: 'none' });
@@ -737,7 +900,7 @@ export default function App() {
 
               {/* 5. Artikel & Insight Terbaru (Max 3 Pilihan) */}
               <BlogHomeSection
-                articles={articles}
+                articles={mergedArticles}
                 onReadArticle={handleOpenBlogArticle}
                 onOpenBlogDirectory={handleOpenBlogDirectory}
               />
@@ -897,7 +1060,7 @@ export default function App() {
                       />
                     </div>
                     <div className="field">
-                      <label htmlFor="quickContact">Email / WhatsApp</label>
+                      <label htmlFor="quickContact">Email / Nomor HP</label>
                       <input
                         id="quickContact"
                         type="text"

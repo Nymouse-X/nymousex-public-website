@@ -190,7 +190,7 @@ export const PROJECTS: StudioProject[] = [
       items: [
         'Katalog koleksi dengan filter kategori',
         'Detail produk & catatan material',
-        'Siap dihubungkan ke checkout WhatsApp / marketplace',
+        'Siap dihubungkan ke checkout marketplace / Lynk.id',
       ],
       note: 'CONCEPT / 03',
       ctaText: 'Bangun konsep serupa ↗',

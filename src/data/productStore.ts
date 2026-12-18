@@ -16,9 +16,15 @@ import {
   PageBlock,
   ScalevBenefitItem,
   ScalevBonusItem,
+  ScalevFaqItem,
   ScalevProblemItem,
   ScalevTestimonialItem,
 } from './productTypes';
+import {
+  getVerifiedBonusTotal,
+  getVerifiedPricing,
+  getVerifiedTotalValue,
+} from './productPricing';
 import { REVIEWS_DATA } from './reviewsData';
 
 export const STORAGE_KEYS = {
@@ -29,19 +35,33 @@ export const STORAGE_KEYS = {
   MESSAGES: 'nymousex-contact-messages-v1',
 } as const;
 
-const DEFAULT_PRICES: Record<string, { promo: number; original: number }> = {
-  'ai-money-blueprint': { promo: 99000, original: 299000 },
-  'mel31-animasi-claude': { promo: 99000, original: 249000 },
-  'meta-ads-reset': { promo: 89000, original: 229000 },
-  'gemini-pro-flow-18m': { promo: 149000, original: 349000 },
-  'google-gemini-1m': { promo: 49000, original: 129000 },
-  'claude-motion-graphic': { promo: 99000, original: 249000 },
-  'flowmotion-claude-skill': { promo: 119000, original: 279000 },
-};
+/**
+ * Harga promo & harga coret diambil dari sumber kebenaran terverifikasi
+ * (src/data/productPricing.ts) yang disalin langsung dari halaman Lynk.id.
+ * Tidak ada angka harga yang ditebak di sini.
+ */
+function getPriceMeta(productId: string): {
+  promo: number;
+  original: number;
+  totalValue: number;
+  hasOfficialOriginal: boolean;
+} {
+  const verified = getVerifiedPricing(productId);
+  if (verified) {
+    return {
+      promo: verified.promo,
+      original: verified.original ?? 0,
+      totalValue: getVerifiedTotalValue(productId),
+      hasOfficialOriginal: verified.original !== undefined,
+    };
+  }
+  return { promo: 0, original: 0, totalValue: 0, hasOfficialOriginal: false };
+}
 
 function buildDefaultScalevBlocksForProduct(product: DigitalProduct): PageBlock[] {
   const checkout = getCheckoutConfig(product.id);
-  const priceMeta = DEFAULT_PRICES[product.id] ?? { promo: 99000, original: 249000 };
+  const priceMeta = getPriceMeta(product.id);
+  const verified = getVerifiedPricing(product.id);
   const isBlueprint = product.id === 'ai-money-blueprint';
 
   const heroPainBullets = isBlueprint
@@ -84,53 +104,27 @@ function buildDefaultScalevBlocksForProduct(product: DigitalProduct): PageBlock[
         })),
       ];
 
-  const bonuses: ScalevBonusItem[] = isBlueprint
-    ? [
-        {
-          id: `${product.id}-bonus-1`,
-          title: 'Bonus #1: E-Book 20 Ide Bisnis Digital Paling Cuan & Cepat Validasi',
-          description:
-            'Kumpulan ide produk digital siap eksekusi lengkap dengan sudut pandang pasar dan format produk yang paling mudah dibeli pemula.',
-          valueAmount: 199000,
-          imageUrl: '/src/assets/images/product_ai_money_blueprint_1797542920969.jpg',
-          badgeLabel: 'BONUS E-BOOK #1',
-        },
-        {
-          id: `${product.id}-bonus-2`,
-          title: 'Bonus #2: Template Prompt AI Riset, Pembuatan Produk & Copywriting',
-          description:
-            'Koleksi prompt siap pakai untuk mempercepat penyusunan kerangka e-book, halaman jualan, hingga ide konten promosi.',
-          valueAmount: 149000,
-          imageUrl: '/src/assets/images/claude_animasi_cover_1797557541037.jpg',
-          badgeLabel: 'BONUS TEMPLATE #2',
-        },
-        {
-          id: `${product.id}-bonus-3`,
-          title: 'Bonus #3: Checklist Launch 7 Hari di Lynk.id Sampai Siap Terima Order',
-          description:
-            'Peta kerja harian langkah demi langkah agar Anda tinggal centang satu per satu dari nol hingga produk resmi tayang.',
-          valueAmount: 150000,
-          badgeLabel: 'BONUS WORKFLOW #3',
-        },
-      ]
-    : (product.bonuses.length > 0
-        ? product.bonuses
-        : ['Panduan Eksekusi Cepat (PDF)', 'Template Prompt & Checklist Siap Pakai']
-      ).map((bonusTitle, idx) => ({
+  /**
+   * Bonus memakai data yang benar-benar tercantum di halaman Lynk.id.
+   * `valueAmount: 0` berarti Lynk.id tidak menyebut nilai rupiah — bonus tetap
+   * ditampilkan, tapi tanpa angka karangan.
+   */
+  const bonuses: ScalevBonusItem[] = verified
+    ? verified.bonuses.map((bonus, idx) => ({
         id: `${product.id}-bonus-${idx}`,
-        title: bonusTitle,
-        description: `Bonus eksklusif pelengkap paket ${product.title.split('–')[0].trim()} untuk mempercepat hasil eksekusi Anda.`,
-        valueAmount: idx === 0 ? 149000 : idx === 1 ? 129000 : 99000,
+        title: bonus.title,
+        description: bonus.description,
+        valueAmount: bonus.valueAmount,
         imageUrl: idx === 0 ? product.imageUrl : undefined,
-        badgeLabel: `BONUS EKSKLUSIF #${idx + 1}`,
-      }));
+        badgeLabel: bonus.badgeLabel || `BONUS #${idx + 1}`,
+      }))
+    : [];
 
-  const bonusTotal = bonuses.reduce((sum, b) => sum + b.valueAmount, 0);
-  const totalValueAmount = priceMeta.original + bonusTotal;
+  const bonusTotal = getVerifiedBonusTotal(product.id);
+  const totalValueAmount = priceMeta.totalValue;
 
   const matchedReviews = REVIEWS_DATA.filter((r) => r.productId === product.id);
-  const fallbackReviews = REVIEWS_DATA.slice(0, 3);
-  const sourceReviews = matchedReviews.length >= 2 ? matchedReviews.slice(0, 3) : fallbackReviews;
+  const sourceReviews = matchedReviews.length >= 2 ? matchedReviews.slice(0, 3) : [];
 
   const testimonials: ScalevTestimonialItem[] = sourceReviews.map((r, idx) => ({
     id: `${product.id}-testi-${idx}`,
@@ -141,7 +135,17 @@ function buildDefaultScalevBlocksForProduct(product: DigitalProduct): PageBlock[
     rating: r.rating,
   }));
 
-  return [
+  /**
+   * Q&A / FAQ diturunkan dari data produk yang sudah ada di source code
+   * (marketplaceData.ts). Tidak ada jawaban karangan di sini.
+   */
+  const faqs: ScalevFaqItem[] = (product.faqs || []).map((faq, idx) => ({
+    id: `${product.id}-faq-${idx}`,
+    q: faq.q,
+    a: faq.a,
+  }));
+
+  const blocks: PageBlock[] = [
     {
       id: `${product.id}-hero`,
       type: 'scalev-hero',
@@ -190,45 +194,72 @@ function buildDefaultScalevBlocksForProduct(product: DigitalProduct): PageBlock[
     {
       id: `${product.id}-bonuses`,
       type: 'scalev-bonuses',
-      label: 'Bonus Eksklusif & Nilai Coret',
-      sectionTitle: 'Bonus Eksklusif Gratis Khusus Pemesanan Hari Ini',
+      label: 'Bonus Eksklusif & Nilai Paket',
+      sectionTitle:
+        bonusTotal > 0
+          ? 'Bonus Eksklusif Gratis Khusus Pemesanan Hari Ini'
+          : 'Bonus yang Tersedia Bersama Paket Ini',
       sectionSubtitle:
-        'Seluruh bonus bernilai ratusan ribu berikut langsung Anda dapatkan secara GRATIS bersama paket utama:',
+        bonusTotal > 0
+          ? `Seluruh bonus bernilai ${bonusTotal.toLocaleString('id-ID')} dan langsung Anda dapatkan secara GRATIS bersama paket utama.`
+          : 'Bonus di bawah ini sudah termasuk dalam paket, tanpa biaya tambahan.',
       bonuses,
+      totalValueNote:
+        totalValueAmount > 0
+          ? `Total nilai paket beserta seluruh bonus: Rp ${totalValueAmount.toLocaleString('id-ID')} (harga promo yang harus Anda bayar: Rp ${priceMeta.promo.toLocaleString('id-ID')}).`
+          : undefined,
     },
-    {
+  ];
+
+  // Blok testimoni hanya ditampilkan bila ada ulasan NYATA.
+  if (testimonials.length > 0) {
+    blocks.push({
       id: `${product.id}-testimonials`,
       type: 'scalev-testimonials',
-      label: 'Bukti, Testimoni & Total Nilai',
+      label: 'Bukti & Testimoni',
       sectionTitle: 'Bukti & Pengalaman Pengguna Produk NymouseX',
       sectionSubtitle:
         'Mereka yang sudah mempelajari alur kerja terstruktur dan menerapkannya secara langsung.',
       testimonials,
-      totalValueNote: `Total keseluruhan nilai materi utama (${priceMeta.original.toLocaleString('id-ID')}) + seluruh bonus eksklusif (${bonusTotal.toLocaleString('id-ID')}) senilai Rp ${totalValueAmount.toLocaleString('id-ID')}.`,
-    },
-    {
-      id: `${product.id}-pricing`,
-      type: 'scalev-pricing',
-      label: 'Box Harga Promo & Urgensi',
-      sectionTitle: `Ambil Akses ${product.title.split('–')[0].trim()} Sekarang`,
-      totalValueAmount,
-      priceOriginal: priceMeta.original,
-      pricePromo: priceMeta.promo,
-      urgencyText:
-        'Harga promo spesial batch aktif hari ini. Sewaktu-waktu harga akan kembali ke tarif normal.',
-      primaryCtaLabel: 'DAPATKAN DISKONNYA SEKARANG',
-      whatsappCtaLabel: 'TANYA LEWAT WHATSAPP',
-      ctaUrl: checkout.url,
-      guaranteeNote: 'Akses instan otomatis setelah pembayaran melalui halaman resmi Lynk.id.',
-    },
-  ];
+    });
+  }
+
+  // Blok Q&A / FAQ — provides answers directly on the product page.
+  if (faqs.length > 0) {
+    blocks.push({
+      id: `${product.id}-faq`,
+      type: 'scalev-faq',
+      label: 'Q&A / FAQ (Pertanyaan Umum)',
+      sectionTitle: 'Pertanyaan Umum Seputar Produk Ini',
+      sectionSubtitle:
+        'Jawaban lengkap soal isi materi, cocok untuk siapa, cara akses, garansi, dan pembaruan.',
+      faqs,
+    });
+  }
+
+  blocks.push({
+    id: `${product.id}-pricing`,
+    type: 'scalev-pricing',
+    label: 'Box Harga Promo & Urgensi',
+    sectionTitle: `Ambil Akses ${product.title.split('–')[0].trim()} Sekarang`,
+    totalValueAmount,
+    priceOriginal: priceMeta.original,
+    pricePromo: priceMeta.promo,
+    urgencyText: verified?.priceNote,
+    stockNote: verified?.stockNote,
+    primaryCtaLabel: 'DAPATKAN DISKONNYA SEKARANG',
+    ctaUrl: checkout.url,
+    guaranteeNote: 'Akses instan otomatis setelah pembayaran melalui halaman resmi Lynk.id.',
+  });
+
+  return blocks;
 }
 
 export function buildSeedManagedProducts(): ManagedProduct[] {
   const now = new Date().toISOString();
   return DIGITAL_PRODUCTS.map((product) => {
     const checkout = getCheckoutConfig(product.id);
-    const priceMeta = DEFAULT_PRICES[product.id] ?? { promo: 99000, original: 249000 };
+    const priceMeta = getPriceMeta(product.id);
     return {
       ...product,
       status: 'published',
@@ -298,7 +329,6 @@ export function loadAdminSettings(): AdminSettings {
     if (!raw) return DEFAULT_ADMIN_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<AdminSettings>;
     return {
-      whatsappNumber: parsed.whatsappNumber || DEFAULT_ADMIN_SETTINGS.whatsappNumber,
       storeLynkUrl: parsed.storeLynkUrl || DEFAULT_ADMIN_SETTINGS.storeLynkUrl,
     };
   } catch {
@@ -379,9 +409,8 @@ export function validateBackupPayload(raw: unknown): AdminBackupPayload | null {
     settings:
       obj.settings && typeof obj.settings === 'object'
         ? {
-            whatsappNumber:
-              obj.settings.whatsappNumber || DEFAULT_ADMIN_SETTINGS.whatsappNumber,
-            storeLynkUrl: obj.settings.storeLynkUrl || DEFAULT_ADMIN_SETTINGS.storeLynkUrl,
+            storeLynkUrl:
+              obj.settings.storeLynkUrl || DEFAULT_ADMIN_SETTINGS.storeLynkUrl,
           }
         : DEFAULT_ADMIN_SETTINGS,
     messages: Array.isArray(obj.messages) ? obj.messages : [],

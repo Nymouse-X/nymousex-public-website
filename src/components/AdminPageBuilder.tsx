@@ -38,7 +38,6 @@ import { ScalevPageRenderer } from './ScalevPageRenderer';
 
 interface AdminPageBuilderProps {
   product: ManagedProduct;
-  whatsappNumber: string;
   onSaveProduct: (updated: ManagedProduct) => void;
   onBack: () => void;
   onPreviewInStorefront: (product: ManagedProduct) => void;
@@ -52,6 +51,7 @@ const BLOCK_TYPE_LABELS: Record<PageBlockType, string> = {
   'scalev-bonuses': 'Bonus Eksklusif',
   'scalev-testimonials': 'Bukti & Testimoni',
   'scalev-pricing': 'Box Harga & Urgensi',
+  'scalev-faq': 'FAQ / Q&A Accordion',
   heading: 'Heading / Judul',
   text: 'Paragraf Teks',
   image: 'Gambar / Mockup',
@@ -98,7 +98,6 @@ function compressImageFile(file: File): Promise<string> {
 
 export const AdminPageBuilder: React.FC<AdminPageBuilderProps> = ({
   product,
-  whatsappNumber,
   onSaveProduct,
   onBack,
   onPreviewInStorefront,
@@ -495,7 +494,6 @@ export const AdminPageBuilder: React.FC<AdminPageBuilderProps> = ({
                 >
                   <option value="scroll-pricing">Scroll ke Box Harga</option>
                   <option value="external">Link URL (Lynk.id)</option>
-                  <option value="whatsapp">Chat WhatsApp</option>
                 </select>
               </div>
               <div className="field m-0">
@@ -511,7 +509,6 @@ export const AdminPageBuilder: React.FC<AdminPageBuilderProps> = ({
                 >
                   <option value="red">Merah Kontras (Scalev)</option>
                   <option value="primary">Gradien Tema Utama</option>
-                  <option value="whatsapp">Hijau WhatsApp</option>
                   <option value="outline">Garis Tipis (Outline)</option>
                 </select>
               </div>
@@ -989,16 +986,6 @@ export const AdminPageBuilder: React.FC<AdminPageBuilderProps> = ({
                 value={block.ctaUrl ?? draft.checkoutUrl}
                 onChange={(e) =>
                   updateBlock(block.id, (b) => ({ ...b, ctaUrl: e.target.value }))
-                }
-              />
-            </div>
-            <div className="field m-0">
-              <label>Label Tombol WhatsApp</label>
-              <input
-                type="text"
-                value={block.whatsappCtaLabel ?? 'TANYA LEWAT WHATSAPP'}
-                onChange={(e) =>
-                  updateBlock(block.id, (b) => ({ ...b, whatsappCtaLabel: e.target.value }))
                 }
               />
             </div>
@@ -1619,7 +1606,6 @@ export const AdminPageBuilder: React.FC<AdminPageBuilderProps> = ({
               >
                 <ScalevPageRenderer
                   product={draft}
-                  whatsappNumber={whatsappNumber}
                   previewDevice={previewDevice}
                   isEditorPreview
                   activeBlockId={activeBlockId}

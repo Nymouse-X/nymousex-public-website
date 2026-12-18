@@ -13,7 +13,6 @@ import {
   LayoutGrid,
   LogOut,
   Mail,
-  MessageCircle,
   Moon,
   MousePointerClick,
   PlusCircle,
@@ -113,7 +112,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [confirmDeleteMsgId, setConfirmDeleteMsgId] = useState<string | null>(null);
 
   // Settings & Backup State
-  const [waInput, setWaInput] = useState(settings.whatsappNumber);
   const [storeUrlInput, setStoreUrlInput] = useState(settings.storeLynkUrl);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [confirmResetCatalog, setConfirmResetCatalog] = useState(false);
@@ -133,16 +131,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const kpi = useMemo(() => {
     const publishedCount = products.filter((p) => p.status === 'published').length;
     let totalBuy = 0;
-    let totalWa = 0;
+    let totalViews = 0;
     Object.values(clickStats).forEach((s) => {
       totalBuy += s.buyClicks || 0;
-      totalWa += s.whatsappClicks || 0;
+      totalViews += s.detailViews || 0;
     });
     return {
       totalProducts: products.length,
       publishedCount,
       totalBuy,
-      totalWa,
+      totalViews,
     };
   }, [products, clickStats]);
 
@@ -305,7 +303,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         if (Array.isArray(validated.articles)) {
           onUpdateArticles(validated.articles);
         }
-        setWaInput(validated.settings.whatsappNumber);
         setStoreUrlInput(validated.settings.storeLynkUrl);
         const blogCountNote = Array.isArray(validated.articles)
           ? ` & ${validated.articles.length} artikel blog`
@@ -401,7 +398,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {editingProduct ? (
           <AdminPageBuilder
             product={editingProduct}
-            whatsappNumber={settings.whatsappNumber}
             onSaveProduct={handleSaveEditedProduct}
             onBack={() => setEditingProductId(null)}
             onPreviewInStorefront={onPreviewProduct}
@@ -448,13 +444,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               <div className="admin-surface p-4">
                 <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-                  Klik WhatsApp
+                  Pesan Masuk
                 </div>
                 <div className="mt-1.5 text-2xl sm:text-3xl font-extrabold text-white tabular-nums">
-                  {kpi.totalWa}
+                  {messages.length}
                 </div>
                 <div className="mt-0.5 text-[11px] text-slate-400">
-                  Tanya langsung ke admin
+                  Saran & kritik di inbox admin
                 </div>
               </div>
             </div>
@@ -684,7 +680,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <li>Daftar Solusi &amp; Benefit dengan ikon centang hijau.</li>
                       <li>2–3 Kartu Bonus Eksklusif lengkap dengan estimasi nilai coret.</li>
                       <li>Template Testimoni / Bukti Sosial &amp; ringkasan total nilai.</li>
-                      <li>Box Harga Promo akhir yang otomatis terhubung ke link Lynk.id &amp; WhatsApp.</li>
+                      <li>Box Harga Promo akhir yang otomatis terhubung ke link Lynk.id.</li>
                     </ol>
                   </div>
 
@@ -786,7 +782,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {filteredProducts.map((item) => {
                       const stat = clickStats[item.id] ?? {
                         buyClicks: 0,
-                        whatsappClicks: 0,
                         detailViews: 0,
                       };
                       return (
@@ -845,13 +840,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 <MousePointerClick className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
                                 <span>{stat.buyClicks} Beli</span>
                               </div>
-                              <div className="flex items-center gap-1.5 text-slate-300" title="Klik tombol WhatsApp">
-                                <MessageCircle className="h-3.5 w-3.5 scalev-check-icon" aria-hidden="true" />
-                                <span>{stat.whatsappClicks} WA</span>
-                              </div>
                               <div className="flex items-center gap-1.5 text-slate-400" title="Kunjungan halaman detail">
                                 <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>{stat.detailViews}</span>
+                                <span>{stat.detailViews} Views</span>
                               </div>
                             </div>
 
@@ -1010,9 +1001,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         msg.contact.trim()
                       );
                       const phoneDigits = msg.contact.replace(/[^0-9]/g, '');
-                      const waPhone = phoneDigits.startsWith('0')
-                        ? `62${phoneDigits.slice(1)}`
-                        : phoneDigits;
                       const formattedTime = new Date(msg.createdAt).toLocaleString('id-ID', {
                         day: '2-digit',
                         month: 'short',
@@ -1060,17 +1048,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   <span>Balas Email</span>
                                 </a>
                               ) : phoneDigits.length >= 8 ? (
-                                <a
-                                  href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
-                                    `Halo ${msg.name}, terima kasih sudah menghubungi NymouseX!`
-                                  )}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="scalev-wa-cta inline-flex items-center gap-1.5 rounded-lg py-1.5 px-3 text-xs font-bold whitespace-nowrap"
-                                >
-                                  <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                                  <span>Balas WhatsApp</span>
-                                </a>
+                                <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.04] border border-white/10 px-3 py-1.5 text-xs text-slate-300 tabular-nums whitespace-nowrap">
+                                  <span>No. Kontak: {msg.contact.trim()}</span>
+                                </span>
                               ) : null}
 
                               <button
@@ -1133,26 +1113,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {/* TAB 4: SETTINGS & JSON BACKUP */}
             {activeTab === 'backup' && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Studio WhatsApp & Store Settings */}
+                {/* Store Settings (Lynk.id) */}
                 <div className="admin-surface p-6 space-y-4">
                   <div>
                     <div className="text-xs font-mono uppercase tracking-wider text-cyan-300">
-                      Konfigurasi Checkout &amp; Kontak
+                      Konfigurasi Checkout
                     </div>
                     <h3 className="mt-1 text-lg font-bold text-white">
-                      Pengaturan WhatsApp &amp; Toko Lynk.id
+                      Pengaturan Toko Lynk.id
                     </h3>
-                  </div>
-
-                  <div className="field m-0">
-                    <label htmlFor="set-wa">Nomor WhatsApp Admin (Format 628...)</label>
-                    <input
-                      id="set-wa"
-                      type="text"
-                      placeholder="6285156000000"
-                      value={waInput}
-                      onChange={(e) => setWaInput(e.target.value)}
-                    />
                   </div>
 
                   <div className="field m-0">
@@ -1170,10 +1139,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     type="button"
                     onClick={() => {
                       onUpdateSettings({
-                        whatsappNumber: waInput.trim() || settings.whatsappNumber,
                         storeLynkUrl: storeUrlInput.trim() || settings.storeLynkUrl,
                       });
-                      showToast('Pengaturan WhatsApp & Toko berhasil disimpan.');
+                      showToast('Pengaturan Toko Lynk.id berhasil disimpan.');
                     }}
                     className="btn btn-primary py-2.5 px-5 text-xs"
                   >

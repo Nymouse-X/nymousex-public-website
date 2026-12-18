@@ -219,9 +219,9 @@ textarea {
   position: sticky;
   top: 0;
   z-index: 60;
-  background: rgba(6, 7, 11, 0.72);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: rgba(6, 7, 11, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
   transition: background 0.3s ease, border-color 0.3s ease;
 }
@@ -897,9 +897,9 @@ textarea {
 
 .float-card {
   position: absolute;
-  background: rgba(15, 17, 28, 0.76);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(15, 17, 28, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 14px;
   padding: 15px 18px;
@@ -1112,7 +1112,7 @@ textarea {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: all 0.25s var(--ease);
+  transition: color 0.3s ease, border-color 0.3s ease, background-color 0.3s ease, transform 0.3s ease;
 }
 
 .filter-btn:hover {
@@ -1645,7 +1645,7 @@ textarea {
   font: 10px "DM Mono", monospace;
   text-transform: uppercase;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
 }
 
 .copy-btn:hover {
@@ -2104,8 +2104,9 @@ textarea {
     top: 68px;
     left: 0;
     right: 0;
-    background: rgba(9, 11, 18, 0.96);
-    backdrop-filter: blur(20px);
+    background: rgba(9, 11, 18, 0.98);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--line);
     padding: 18px 20px;
     flex-direction: column;
@@ -2895,55 +2896,7 @@ textarea {
    SCALEV HIGH-CONVERTING DETAIL PAGE & ADMIN PORTAL (NIGHT & DAY DUAL-THEME)
    ========================================================================== */
 
-/* Floating Admin Portal Quick-Access Popover under Sun/Moon Toggle */
-.admin-portal-popover {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  z-index: 80;
-  animation: adminPopoverIn 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
 
-.admin-portal-popover-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 13px;
-  border-radius: 10px;
-  border: 1px solid rgba(155, 140, 255, 0.42);
-  background: rgba(14, 16, 28, 0.94);
-  backdrop-filter: blur(16px);
-  color: #e9e6ff;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), 0 0 18px rgba(139, 92, 246, 0.22);
-  cursor: pointer;
-  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.admin-portal-popover-btn:hover {
-  transform: translateY(-1px);
-  border-color: rgba(105, 227, 209, 0.65);
-}
-
-:root[data-theme="light"] .admin-portal-popover-btn {
-  border-color: rgba(217, 119, 6, 0.45);
-  background: rgba(255, 253, 249, 0.96);
-  color: #7c2d12;
-  box-shadow: 0 12px 30px rgba(146, 64, 14, 0.16), 0 0 16px rgba(251, 191, 36, 0.24);
-}
-
-@keyframes adminPopoverIn {
-  from {
-    opacity: 0;
-    transform: translate3d(0, -6px, 0) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
 
 /* Cinematic Fade-Zoom Portal Transition for Admin Login & Dashboard */
 .admin-portal-enter {
@@ -3023,21 +2976,6 @@ textarea {
 
 .scalev-red-cta:active {
   transform: scale(0.98);
-}
-
-/* WhatsApp Secondary CTA (guaranteed crisp contrast in BOTH themes) */
-.scalev-wa-cta {
-  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 10px 24px rgba(22, 163, 74, 0.28);
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, filter 0.22s ease;
-}
-
-.scalev-wa-cta:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 32px rgba(22, 163, 74, 0.38);
-  filter: brightness(1.06);
 }
 
 .scalev-benefit-item {
@@ -3335,5 +3273,33 @@ textarea {
   background: rgba(251, 191, 36, 0.12);
 }
 
+/* ==========================================================================
+   OPTIMASI TRANSISI TEMA
+   - Saat tema berganti, layer backdrop-filter dimatikan sementara agar GPU
+     tidak menghitung ulang blur pada tiap frame (hero 3D tetap 60fps).
+   - Transisi hanya memakai properti ringan (warna, border, background, transform).
+   ========================================================================== */
+html.theme-transitioning .site-header,
+html.theme-transitioning .float-card,
+html.theme-transitioning .navlinks,
+html.theme-transitioning .mobile-floating-sheet {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
 
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition-duration: 0.25s !important;
+  animation-duration: 0.25s !important;
+}
 
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .float-card,
+  .navlinks,
+  .mobile-floating-sheet {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}

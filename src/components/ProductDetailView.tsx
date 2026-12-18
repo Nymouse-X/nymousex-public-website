@@ -5,19 +5,15 @@ import { ScalevPageRenderer } from './ScalevPageRenderer';
 
 interface ProductDetailViewProps {
   product: ManagedProduct;
-  whatsappNumber: string;
   onBack: () => void;
   onTrackBuyClick: (productId: string) => void;
-  onTrackWhatsappClick: (productId: string) => void;
   onContactStudio: (productName: string) => void;
 }
 
 export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   product,
-  whatsappNumber,
   onBack,
   onTrackBuyClick,
-  onTrackWhatsappClick,
   onContactStudio,
 }) => {
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
@@ -46,9 +42,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
         {/* Standardized Dynamic Scalev / Blog Page Renderer */}
         <ScalevPageRenderer
           product={product}
-          whatsappNumber={whatsappNumber}
           onTrackBuyClick={onTrackBuyClick}
-          onTrackWhatsappClick={onTrackWhatsappClick}
         />
 
         {/* Dynamic Product FAQ Accordion (when product has FAQs) */}

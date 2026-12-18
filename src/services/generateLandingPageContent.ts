@@ -17,6 +17,7 @@ import {
   sanitizeExternalUrl,
   ScalevBenefitItem,
   ScalevBonusItem,
+  ScalevFaqItem,
   ScalevProblemItem,
   ScalevTestimonialItem,
 } from '../data/productTypes';
@@ -488,7 +489,55 @@ function slugifyId(title: string): string {
   return `${base || 'produk-digital'}-${Date.now().toString(36).slice(-4)}`;
 }
 
-export function buildScalevBlocksFromInput(params: {
+export /**
+ * Q&A / FAQ dinamis — disusun dari input pengguna (judul, deskripsi, harga)
+ * sehingga setiap landing page hasil Auto-Generate punya FAQ sendiri.
+ */
+function buildDynamicFaqs(params: {
+  title: string;
+  shortDescription: string;
+  pricePromo: number;
+  preset: DomainCopyPreset;
+}): ScalevFaqItem[] {
+  const { title, shortDescription, pricePromo, preset } = params;
+  const shortName = title.split(/[–—]/)[0].trim() || title.trim();
+  const priceText = `Rp ${pricePromo.toLocaleString('id-ID')}`;
+
+  return [
+    {
+      id: createBlockId('faq-1'),
+      q: `Apa isi paket ${shortName} secara lengkap?`,
+      a: `${shortDescription} Paket ini disusun dalam beberapa bagian yang bisa dipelajari berurutan, mulai dari "${preset.benefits[0]?.title ?? 'fondasi utama'}" hingga "${preset.benefits[preset.benefits.length - 1]?.title ?? 'bagian bonus'}".`,
+    },
+    {
+      id: createBlockId('faq-2'),
+      q: 'Siapa yang paling cocok memakai produk ini?',
+      a: `Produk ini cocok untuk pemula, kreator konten, freelancer, dan online seller yang sedang membangun aset digital atau produktivitas. Bisa diakses step-by-step, jadi tidak perlu pengalaman teknis sebelumnya.`,
+    },
+    {
+      id: createBlockId('faq-3'),
+      q: 'Bagaimana cara memperoleh akses setelah pembayaran?',
+      a: 'Pembelian dilakukan melalui halaman checkout resmi Lynk.id. Setelah pembayaran terkonfirmasi, tautan akses materi dan seluruh bonus langsung dikirim otomatis ke email Anda.',
+    },
+    {
+      id: createBlockId('faq-4'),
+      q: 'Apakah materinya diperbarui?',
+      a: 'Materi digital dapat diperbarui bila ada penyempurnaan isi. Pembeli akan menerima versi terbaru melalui tautan akses yang sama, tanpa perlu membayar ulang.',
+    },
+    {
+      id: createBlockId('faq-5'),
+      q: `Berapa harga promo ${shortName} saat ini?`,
+      a: `Harga promo yang aktif sekarang adalah ${priceText}. Harga promo berlaku selama batch promo berjalan dan dapat kembali ke harga normal sewaktu-waktu, jadi segera selesaikan checkout saat harga masih promo.`,
+    },
+    {
+      id: createBlockId('faq-6'),
+      q: 'Apakah ada garansi atau refund?',
+      a: 'Karena produk berupa materi digital yang langsung bisa diakses setelah pembayaran, transaksi yang sudah berhasil tidak dapat dikembalikan. Karena itu pastikan Anda sudah membaca ringkasan isi paket sebelum checkout.',
+    },
+  ];
+}
+
+function buildScalevBlocksFromInput(params: {
   title: string;
   shortDescription: string;
   lynkUrl: string;
@@ -604,6 +653,15 @@ export function buildScalevBlocksFromInput(params: {
       totalValueNote: `Total keseluruhan nilai materi utama + seluruh bonus mencapai Rp ${totalValueAmount.toLocaleString('id-ID')}, namun hari ini Anda bisa mengakses semuanya jauh lebih hemat.`,
     },
     {
+      id: createBlockId('scalev-faq'),
+      type: 'scalev-faq',
+      label: 'Q&A / FAQ (Pertanyaan Umum)',
+      sectionTitle: `Pertanyaan Umum Seputar ${title.split('–')[0].trim()}`,
+      sectionSubtitle:
+        'Jawaban lengkap soal isi materi, cara akses, cocok untuk siapa, dan garansi.',
+      faqs: buildDynamicFaqs({ title, shortDescription, pricePromo, preset }),
+    },
+    {
       id: createBlockId('scalev-pricing'),
       type: 'scalev-pricing',
       label: 'Box Harga, Urgensi & Tombol Checkout',
@@ -613,7 +671,6 @@ export function buildScalevBlocksFromInput(params: {
       pricePromo,
       urgencyText: preset.urgencyText,
       primaryCtaLabel: 'DAPATKAN DISKONNYA SEKARANG',
-      whatsappCtaLabel: 'TANYA LEWAT WHATSAPP',
       ctaUrl: sanitizeExternalUrl(lynkUrl),
       guaranteeNote: 'Akses langsung dikirim otomatis via halaman checkout resmi Lynk.id.',
     },

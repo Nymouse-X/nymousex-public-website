@@ -5,11 +5,30 @@ import fs from 'node:fs';
 import path from 'node:path';
 import nodemailer from 'nodemailer';
 import { createServer as createViteServer } from 'vite';
+import {
+  authenticateAdmin,
+  extractSessionToken,
+  isAdminAuthConfigured,
+  SESSION_COOKIE,
+  SESSION_TTL_MS,
+  verifyAdminSessionToken,
+} from './src/server/adminAuth.js';
+import { getSiteMapEntries, getRobotsTxt, renderSitemapXml } from './src/server/seoRoutes.js';
+import { findCanonicalArticle, loadCanonicalArticles, loadCanonicalManifest } from './src/server/blogContent.js';
+import { renderArticleHtml, renderSiteHtml } from './src/server/articleRenderer.js';
+import { getSiteUrl } from './src/server/siteConfig.js';
+import { getNewsProductRefs } from './src/server/siteConfig.js';
+import { fetchNewsSuggestions } from './src/server/newsService.js';
 
 interface ContactPayload {
   name?: unknown;
   contact?: unknown;
   message?: unknown;
+}
+
+interface AdminLoginPayload {
+  username?: unknown;
+  password?: unknown;
 }
 
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -157,7 +176,7 @@ async function startServer() {
     if ((!isValidEmail(rawContact) && !isValidPhone(rawContact)) || rawContact.length > 120) {
       res.status(400).json({
         ok: false,
-        error: 'Masukkan alamat email yang valid atau nomor WhatsApp (minimal 8 digit).',
+        error: 'Masukkan alamat email yang valid atau nomor HP (minimal 8 digit).',
       });
       return;
     }
@@ -195,6 +214,180 @@ async function startServer() {
     }
   });
 
+  // ------------------------------------------------------------------
+  // Admin authentication — kredensial dibaca dari environment variable
+  // (ADMIN_USERNAME / ADMIN_PASSWORD). Tidak pernah ada di source code
+  // maupun di bundle frontend.
+  // ------------------------------------------------------------------
+  app.get('/api/admin/config', (_req: Request, res: Response) => {
+    res.status(200).json({ ok: true, configured: isAdminAuthConfigured() });
+  });
+
+  app.post('/api/admin/login', (req: Request, res: Response) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    if (!checkRateLimit(`admin-login:${clientIp}`)) {
+      res.status(429).json({
+        ok: false,
+        code: 'TOO_MANY_ATTEMPTS',
+        error: 'Terlalu banyak percobaan login. Coba lagi dalam beberapa menit.',
+      });
+      return;
+    }
+
+    const body = (req.body ?? {}) as AdminLoginPayload;
+    const username = typeof body.username === 'string' ? body.username : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+
+    if (!username.trim() || !password) {
+      res.status(400).json({
+        ok: false,
+        code: 'MISSING_CREDENTIALS',
+        error: 'Username dan password wajib diisi.',
+      });
+      return;
+    }
+
+    const result = authenticateAdmin(username, password);
+    if (!result.ok) {
+      res.status(result.status).json({
+        ok: false,
+        code: result.code,
+        error: result.error,
+      });
+      return;
+    }
+
+    const secure =
+      req.secure ||
+      String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim() === 'https';
+    const cookieParts = [
+      `${SESSION_COOKIE}=${encodeURIComponent(result.token ?? '')}`,
+      'Path=/',
+      'HttpOnly',
+      'SameSite=Lax',
+      `Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
+    ];
+    if (secure) cookieParts.push('Secure');
+    res.setHeader('Set-Cookie', cookieParts.join('; '));
+
+    res.status(200).json({
+      ok: true,
+      username: result.username,
+      expiresAt: result.expiresAt,
+    });
+  });
+
+  app.post('/api/admin/logout', (_req: Request, res: Response) => {
+    res.setHeader(
+      'Set-Cookie',
+      `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`
+    );
+    res.status(200).json({ ok: true });
+  });
+
+  app.get('/api/admin/session', (req: Request, res: Response) => {
+    const payload = verifyAdminSessionToken(extractSessionToken(req));
+    if (!payload) {
+      res.status(401).json({ ok: false, loggedIn: false });
+      return;
+    }
+    res.status(200).json({
+      ok: true,
+      loggedIn: true,
+      username: payload.username,
+      expiresAt: payload.expiresAt,
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // Konten blog kanonik (file-based) — sumber untuk SPA + sitemap.
+  // ------------------------------------------------------------------
+  app.get('/api/blog-index.json', (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=3600');
+    res.status(200).json({
+      ok: true,
+      siteUrl: getSiteUrl(),
+      articles: loadCanonicalManifest(),
+    });
+  });
+
+  // Alias canonical (dipakai SPA di hosting statis / Vercel).
+  app.get('/data/blog-index.json', (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=3600');
+    res.status(200).json({
+      ok: true,
+      siteUrl: getSiteUrl(),
+      articles: loadCanonicalManifest(),
+    });
+  });
+
+  app.get('/api/blog/:slug', (req: Request, res: Response) => {
+    const rawSlug = String(req.params.slug ?? '').replace(/\.json$/i, '');
+    const article = findCanonicalArticle(rawSlug);
+    if (!article) {
+      res.status(404).json({ ok: false, error: 'Artikel tidak ditemukan.' });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=3600');
+    res.status(200).json({ ok: true, article });
+  });
+
+  app.get('/data/blog/:slug', (req: Request, res: Response) => {
+    const rawSlug = String(req.params.slug ?? '').replace(/\.json$/i, '');
+    const article = findCanonicalArticle(rawSlug);
+    if (!article) {
+      res.status(404).json({ ok: false, error: 'Artikel tidak ditemukan.' });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=3600');
+    res.status(200).json({ ok: true, article });
+  });
+
+  // ------------------------------------------------------------------
+  // SEO technical: sitemap.xml + robots.txt dinamis.
+  // ------------------------------------------------------------------
+  app.get('/sitemap.xml', (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+    res.status(200).send(renderSitemapXml());
+  });
+
+  app.get('/robots.txt', (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+    res.status(200).send(getRobotsTxt());
+  });
+
+  // ------------------------------------------------------------------
+  // Saran Topik dari Berita Terbaru (RSS + filter relevansi ketat).
+  // ------------------------------------------------------------------
+  app.get('/api/news/suggestions', async (_req: Request, res: Response) => {
+    try {
+      const suggestions = await fetchNewsSuggestions(getNewsProductRefs(), {
+        limit: 12,
+        perFeedLimit: 15,
+        timeoutMs: 8000,
+      });
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=900, s-maxage=1800');
+      res.status(200).json({ ok: true, count: suggestions.length, suggestions });
+    } catch (err) {
+      console.error(
+        '[news] Gagal mengambil saran berita:',
+        err instanceof Error ? err.message : 'error'
+      );
+      res.status(502).json({
+        ok: false,
+        error: 'Gagal mengambil saran berita dari sumber RSS saat ini.',
+        suggestions: [],
+      });
+    }
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -204,10 +397,41 @@ async function startServer() {
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
     const indexHtml = path.join(distDir, 'index.html');
+
+    // Artikel blog di-render di server: /blog/<slug> → HTML lengkap
+    // dengan <title>, meta description, Open Graph, canonical & JSON-LD.
+    app.get('/blog/:slug', (req: Request, res: Response, next: () => void) => {
+      const slug = String(req.params.slug ?? '').replace(/\.html$/i, '');
+      const article = findCanonicalArticle(slug);
+      if (!article || !fs.existsSync(indexHtml)) {
+        next();
+        return;
+      }
+      try {
+        const baseHtml = fs.readFileSync(indexHtml, 'utf8');
+        const html = renderArticleHtml(baseHtml, article, getSiteUrl());
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=3600');
+        res.status(200).send(html);
+      } catch (err) {
+        console.error(
+          '[blog] Gagal render artikel:',
+          err instanceof Error ? err.message : 'error'
+        );
+        next();
+      }
+    });
+
     app.use(express.static(distDir));
     app.get('*', (_req: Request, res: Response) => {
       if (fs.existsSync(indexHtml)) {
-        res.sendFile(indexHtml);
+        try {
+          const baseHtml = fs.readFileSync(indexHtml, 'utf8');
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.status(200).send(renderSiteHtml(baseHtml, getSiteUrl()));
+        } catch {
+          res.sendFile(indexHtml);
+        }
       } else {
         res.status(404).send('Not found');
       }
