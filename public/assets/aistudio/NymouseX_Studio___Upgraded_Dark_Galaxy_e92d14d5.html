@@ -1,0 +1,2458 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#06070b">
+<title>NymouseX — Digital Experiences, Built Forward</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #06070b;
+  --panel: rgba(16, 18, 28, 0.72);
+  --panel-solid: #0f111a;
+  --panel-2: #141724;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-bright: rgba(255, 255, 255, 0.16);
+  --muted: #989eb2;
+  --white: #f5f6fb;
+  --violet: #9b8cff;
+  --violet-deep: #5e4ae3;
+  --cyan: #69e3d1;
+  --max: 1180px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 90px;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--white);
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Dark Galaxy Ambient Aurora & Starfield Layer */
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -2;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 65% 50% at 78% 8%, rgba(124, 98, 255, 0.18), transparent 60%),
+    radial-gradient(ellipse 50% 45% at 8% 46%, rgba(62, 214, 198, 0.1), transparent 55%),
+    radial-gradient(ellipse 45% 40% at 55% 92%, rgba(124, 98, 255, 0.09), transparent 60%);
+}
+
+.ambient-bg::before,
+.ambient-bg::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(110px);
+  opacity: 0.45;
+  animation: auroraDrift 18s ease-in-out infinite alternate;
+}
+
+.ambient-bg::before {
+  width: 48vw;
+  height: 48vw;
+  top: -12%;
+  right: -8%;
+  background: radial-gradient(circle, rgba(155, 140, 255, 0.28), transparent 70%);
+}
+
+.ambient-bg::after {
+  width: 40vw;
+  height: 40vw;
+  bottom: -10%;
+  left: -6%;
+  background: radial-gradient(circle, rgba(105, 227, 209, 0.18), transparent 70%);
+  animation-delay: -9s;
+}
+
+.noise-grid {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 20%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 20%, #000 35%, transparent 100%);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button, input, select, textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+.wrap {
+  width: min(var(--max), calc(100% - 48px));
+  margin: auto;
+}
+
+.mono, .eyebrow {
+  font-family: "DM Mono", monospace;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.eyebrow {
+  font-size: 11px;
+  color: var(--cyan);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan));
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.section {
+  padding: 110px 0;
+  border-top: 1px solid var(--line);
+  position: relative;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 32px;
+  margin-bottom: 48px;
+}
+
+.section-head h2 {
+  font-size: clamp(32px, 4.8vw, 54px);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+  margin: 16px 0 0;
+  max-width: 660px;
+}
+
+.section-head p {
+  max-width: 360px;
+  line-height: 1.8;
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0;
+}
+
+/* Header & Navigation */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(6, 7, 11, 0.72);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--line);
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+.nav {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-size: 19px;
+}
+
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--violet), var(--violet-deep) 55%, var(--cyan));
+  display: grid;
+  place-items: center;
+  color: #06070b;
+  font-size: 16px;
+  font-weight: 900;
+  box-shadow: 0 0 28px rgba(155, 140, 255, 0.45);
+}
+
+.brand small {
+  display: block;
+  font: 9px "DM Mono", monospace;
+  letter-spacing: 0.17em;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.navlinks {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+}
+
+.navlinks a {
+  position: relative;
+  font-size: 13px;
+  font-weight: 500;
+  color: #b4b9cb;
+  padding: 6px 0;
+  transition: color 0.25s ease;
+}
+
+.navlinks a:hover,
+.navlinks a.active {
+  color: var(--white);
+}
+
+.navlinks a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--violet), var(--cyan));
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.3s var(--ease);
+}
+
+.navlinks a.active::after,
+.navlinks a:hover::after {
+  transform: scaleX(1);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 13px 20px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.25s var(--ease), border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+
+.btn-primary {
+  color: #06070b;
+  background: linear-gradient(110deg, #bdb3ff 0%, #9b8cff 40%, #69e3d1 100%);
+  background-size: 160% 100%;
+  box-shadow: 0 10px 30px rgba(142, 122, 255, 0.28);
+}
+
+.btn-primary:hover {
+  background-position: 100% 0;
+  box-shadow: 0 14px 40px rgba(105, 227, 209, 0.32);
+}
+
+.btn-ghost {
+  border-color: var(--line-bright);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--white);
+  backdrop-filter: blur(8px);
+}
+
+.btn-ghost:hover {
+  border-color: rgba(155, 140, 255, 0.6);
+  background: rgba(155, 140, 255, 0.1);
+}
+
+.arrow {
+  display: inline-block;
+  transition: transform 0.25s var(--ease);
+}
+
+.btn:hover .arrow,
+.text-link:hover .arrow {
+  transform: translate(3px, -2px);
+}
+
+.menu-btn {
+  display: none;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line-bright);
+  color: var(--white);
+  border-radius: 10px;
+  padding: 9px 13px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* Spotlight Glass Card Effect */
+.spotlight-card {
+  position: relative;
+  overflow: hidden;
+  --mx: 50%;
+  --my: 50%;
+}
+
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(360px circle at var(--mx) var(--my), rgba(155, 140, 255, 0.14), transparent 55%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.spotlight-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Hero Section */
+.hero {
+  padding: 88px 0 78px;
+  min-height: 690px;
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 48px;
+  align-items: center;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(105, 227, 209, 0.28);
+  background: rgba(105, 227, 209, 0.07);
+  font: 10px "DM Mono", monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin-bottom: 18px;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 12px var(--cyan);
+  animation: pulseDot 2.2s ease-in-out infinite;
+}
+
+.hero h1 {
+  font-size: clamp(44px, 6.2vw, 78px);
+  line-height: 1;
+  letter-spacing: -0.068em;
+  margin: 18px 0 22px;
+  max-width: 680px;
+}
+
+.gradient-text {
+  background: linear-gradient(105deg, #ffffff 8%, #c0b5ff 52%, #69e3d1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-copy {
+  font-size: 16px;
+  line-height: 1.85;
+  color: #a8adbf;
+  max-width: 520px;
+  margin: 0;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 32px;
+  flex-wrap: wrap;
+}
+
+.hero-foot {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 48px;
+  color: #84899c;
+  font: 10px "DM Mono", monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  flex-wrap: wrap;
+}
+
+.hero-foot span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  background: var(--violet);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--violet);
+}
+
+/* 3D-Feel Orbital Stage */
+.visual-stage {
+  height: 480px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  perspective: 1100px;
+  user-select: none;
+}
+
+.stage-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease-out;
+}
+
+.orb-glow {
+  position: absolute;
+  width: 390px;
+  height: 390px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(155, 140, 255, 0.3), rgba(105, 227, 209, 0.12) 45%, transparent 72%);
+  filter: blur(28px);
+}
+
+.orb {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #ebe6ff 0%, #a594ff 18%, #5441b8 46%, #131129 76%, transparent 78%);
+  box-shadow: inset -18px -24px 60px rgba(0, 0, 0, 0.72), 0 0 90px rgba(139, 118, 255, 0.42);
+  animation: float 7s ease-in-out infinite;
+}
+
+.orb::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  transform: rotateX(70deg) rotateZ(-22deg) scale(1.45);
+}
+
+.orbit {
+  position: absolute;
+  width: 440px;
+  height: 185px;
+  border: 1px solid rgba(169, 155, 255, 0.38);
+  border-radius: 50%;
+  transform: rotate(-24deg);
+  animation: spinOrbit1 20s linear infinite;
+}
+
+.orbit.two {
+  width: 395px;
+  height: 265px;
+  border-color: rgba(105, 227, 209, 0.32);
+  transform: rotate(52deg);
+  animation: spinOrbit2 28s linear infinite reverse;
+}
+
+.orbit::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--cyan);
+  border-radius: 50%;
+  top: 22px;
+  left: 48px;
+  box-shadow: 0 0 22px var(--cyan);
+}
+
+.orbit.two::after {
+  background: var(--violet);
+  box-shadow: 0 0 22px var(--violet);
+  top: auto;
+  bottom: 24px;
+  left: auto;
+  right: 54px;
+}
+
+.float-card {
+  position: absolute;
+  background: rgba(15, 17, 28, 0.76);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 15px 18px;
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55);
+  animation: float 6s ease-in-out infinite;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.float-card:hover {
+  border-color: rgba(105, 227, 209, 0.55);
+  box-shadow: 0 24px 65px rgba(105, 227, 209, 0.18);
+}
+
+.float-card strong {
+  font-size: 12px;
+  display: block;
+}
+
+.float-card small {
+  font: 9px "DM Mono", monospace;
+  color: var(--muted);
+  display: block;
+  margin-top: 5px;
+  letter-spacing: 0.08em;
+}
+
+.float-card .mini-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(155, 140, 255, 0.18);
+  color: #c5bcff;
+  display: grid;
+  place-items: center;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.fc-one { left: 0; top: 76px; }
+.fc-two { right: 0; bottom: 72px; animation-delay: -2s; }
+.fc-three { right: 14px; top: 48px; animation-delay: -4s; }
+
+.stage-label {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 9px "DM Mono", monospace;
+  letter-spacing: 0.22em;
+  color: #777d91;
+  white-space: nowrap;
+}
+
+/* Marquee Ticker */
+.ticker {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 18px 0;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.012);
+}
+
+.ticker-track {
+  display: flex;
+  gap: 48px;
+  width: max-content;
+  animation: marquee 28s linear infinite;
+  color: #82889c;
+  font: 11px "DM Mono", monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ticker-track b {
+  color: #d2ccff;
+  font-weight: 500;
+}
+
+/* Value Grid */
+.value-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.value {
+  background: rgba(11, 13, 20, 0.92);
+  padding: 32px;
+  min-height: 180px;
+}
+
+.value .num {
+  font: 11px "DM Mono", monospace;
+  color: var(--cyan);
+}
+
+.value h3 {
+  font-size: 18px;
+  margin: 26px 0 10px;
+  letter-spacing: -0.02em;
+}
+
+.value p {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--muted);
+  margin: 0;
+}
+
+/* Services */
+.service-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.service {
+  padding: 28px;
+  background: linear-gradient(155deg, rgba(20, 23, 36, 0.85), rgba(10, 12, 19, 0.92));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  min-height: 235px;
+  transition: transform 0.3s var(--ease), border-color 0.3s ease;
+}
+
+.service:hover {
+  transform: translateY(-5px);
+  border-color: rgba(155, 140, 255, 0.55);
+}
+
+.iconbox {
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(169, 155, 255, 0.38);
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  color: #c2b8ff;
+  background: rgba(155, 140, 255, 0.08);
+}
+
+.iconbox svg {
+  width: 20px;
+  height: 20px;
+}
+
+.service h3 {
+  font-size: 17px;
+  margin: 24px 0 9px;
+}
+
+.service p {
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--muted);
+  margin: 0;
+}
+
+.service .service-no {
+  position: absolute;
+  right: 24px;
+  top: 28px;
+  color: #63687a;
+  font: 10px "DM Mono", monospace;
+}
+
+.split-callout {
+  margin-top: 24px;
+  padding: 30px 32px;
+  border: 1px solid rgba(155, 140, 255, 0.32);
+  border-radius: var(--radius-md);
+  background: linear-gradient(110deg, rgba(25, 22, 46, 0.85), rgba(14, 17, 25, 0.85));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.split-callout strong {
+  font-size: 18px;
+}
+
+.split-callout p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Filter Tabs for Selected Work */
+.filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.filter-btn {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line-bright);
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--muted);
+  font: 11px "DM Mono", monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.25s var(--ease);
+}
+
+.filter-btn:hover {
+  color: var(--white);
+  border-color: rgba(155, 140, 255, 0.5);
+}
+
+.filter-btn.active {
+  background: linear-gradient(110deg, rgba(155, 140, 255, 0.22), rgba(105, 227, 209, 0.16));
+  border-color: var(--cyan);
+  color: var(--white);
+}
+
+/* Selected Work Portfolio */
+.portfolio-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 18px;
+}
+
+.project {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: rgba(14, 16, 25, 0.88);
+  transition: transform 0.35s var(--ease), border-color 0.35s ease, opacity 0.3s ease;
+  cursor: pointer;
+}
+
+.project.hidden {
+  display: none;
+}
+
+.project:hover {
+  transform: translateY(-5px);
+  border-color: rgba(155, 140, 255, 0.55);
+}
+
+.project.featured-wide {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+}
+
+.project-art {
+  min-height: 265px;
+  padding: 26px;
+  background: radial-gradient(circle at 70% 20%, rgba(117, 96, 189, 0.34), transparent 44%), linear-gradient(135deg, #171a2b, #0e1018);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.project[data-category="Creative"] .project-art {
+  background: radial-gradient(circle at 25% 20%, rgba(75, 157, 155, 0.34), transparent 48%), linear-gradient(135deg, #112126, #0e1018);
+}
+
+.project[data-category="Local Brand"] .project-art {
+  background: radial-gradient(circle at 70% 30%, rgba(189, 139, 93, 0.34), transparent 48%), linear-gradient(135deg, #271f17, #0e1018);
+}
+
+.browser {
+  width: 100%;
+  max-width: 460px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  background: #0a0c12;
+  box-shadow: 0 24px 55px rgba(0, 0, 0, 0.55);
+  transform: rotate(-2deg);
+  transition: transform 0.45s var(--ease);
+}
+
+.project:hover .browser {
+  transform: rotate(0deg) scale(1.03);
+}
+
+.browser-bar {
+  height: 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+}
+
+.browser-bar i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #5c6173;
+}
+
+.browser-content {
+  padding: 18px;
+}
+
+.mock-nav {
+  display: flex;
+  justify-content: space-between;
+  font-size: 7px;
+  color: #ddd;
+  margin-bottom: 22px;
+}
+
+.mock-hero {
+  font-size: clamp(16px, 2vw, 27px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1.04;
+  max-width: 250px;
+}
+
+.mock-sub {
+  font-size: 7px;
+  color: #aaa;
+  margin-top: 8px;
+  letter-spacing: 0.08em;
+}
+
+.mock-button {
+  display: inline-block;
+  background: #d4bd8d;
+  color: #15120e;
+  padding: 6px 11px;
+  border-radius: 4px;
+  font-size: 6px;
+  font-weight: 700;
+  margin-top: 12px;
+}
+
+.mock-menu {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 20px;
+}
+
+.mock-menu span {
+  height: 48px;
+  border-radius: 4px;
+  background: linear-gradient(140deg, #4c443a, #17191f);
+}
+
+.project[data-category="Creative"] .mock-menu span {
+  background: linear-gradient(140deg, #397e7b, #172329);
+}
+
+.project[data-category="Local Brand"] .mock-menu span {
+  background: linear-gradient(140deg, #9e7450, #27201a);
+}
+
+.project-info {
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.project-meta {
+  display: flex;
+  justify-content: space-between;
+  color: var(--cyan);
+  font: 10px "DM Mono", monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.project-info h3 {
+  font-size: 21px;
+  margin: 16px 0 9px;
+}
+
+.project-info p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.75;
+  margin: 0;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #c8c0ff;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Digital Products */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.product {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: rgba(14, 16, 25, 0.88);
+  transition: transform 0.35s var(--ease), border-color 0.35s ease, box-shadow 0.35s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.product:hover {
+  transform: translateY(-6px);
+  border-color: rgba(155, 140, 255, 0.6);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+}
+
+.product-cover {
+  height: 200px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 20%, rgba(100, 82, 165, 0.38), transparent 58%), #171828;
+}
+
+.product:nth-child(2) .product-cover {
+  background: radial-gradient(circle at 50% 20%, rgba(54, 141, 134, 0.38), transparent 58%), #111e22;
+}
+
+.product:nth-child(3) .product-cover {
+  background: radial-gradient(circle at 50% 20%, rgba(154, 118, 189, 0.38), transparent 58%), #1b1627;
+}
+
+.product:nth-child(4) .product-cover {
+  background: radial-gradient(circle at 50% 20%, rgba(176, 140, 93, 0.38), transparent 58%), #211c17;
+}
+
+.cover-sheet {
+  width: 118px;
+  height: 150px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 6px;
+  background: linear-gradient(145deg, #272442, #10121b);
+  box-shadow: 14px 14px 0 rgba(0, 0, 0, 0.35), 0 20px 40px rgba(0, 0, 0, 0.45);
+  transform: rotate(-7deg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.4s var(--ease);
+}
+
+.product:hover .cover-sheet {
+  transform: rotate(0deg) scale(1.07);
+}
+
+.product:nth-child(2) .cover-sheet {
+  width: 162px;
+  height: 108px;
+  transform: rotate(4deg);
+  background: linear-gradient(145deg, #183d40, #111b22);
+}
+
+.product:nth-child(3) .cover-sheet {
+  background: linear-gradient(145deg, #402e5c, #171323);
+}
+
+.product:nth-child(4) .cover-sheet {
+  background: linear-gradient(145deg, #5a4630, #211a14);
+}
+
+.cover-mark {
+  font: 8px "DM Mono", monospace;
+  color: #c5bcff;
+  letter-spacing: 0.12em;
+}
+
+.cover-title {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+}
+
+.cover-lines {
+  height: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.4);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.product-body {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.category {
+  font: 9px "DM Mono", monospace;
+  color: var(--cyan);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.product h3 {
+  font-size: 15px;
+  margin: 10px 0 8px;
+}
+
+.product p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 0 0 18px;
+  flex: 1;
+}
+
+.product-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+}
+
+.price {
+  font: 10px "DM Mono", monospace;
+  font-weight: 500;
+  color: #d8d4ff;
+  text-transform: uppercase;
+}
+
+.product-bottom button {
+  border: 0;
+  background: none;
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.product-bottom button:hover {
+  color: var(--cyan);
+}
+
+/* Process */
+.process-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.step {
+  border-top: 1px solid rgba(155, 140, 255, 0.45);
+  padding-top: 20px;
+}
+
+.step-no {
+  font: 11px "DM Mono", monospace;
+  color: var(--cyan);
+}
+
+.step h3 {
+  font-size: 17px;
+  margin: 22px 0 9px;
+}
+
+.step p {
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--muted);
+  margin: 0;
+}
+
+/* About */
+.about-panel {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: linear-gradient(125deg, rgba(20, 22, 36, 0.9), rgba(11, 13, 20, 0.95));
+}
+
+.about-art {
+  min-height: 340px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: radial-gradient(circle, rgba(121, 102, 211, 0.3), transparent 58%);
+}
+
+.about-glyph {
+  font-size: 130px;
+  font-weight: 800;
+  letter-spacing: -0.14em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px #b9afff;
+  filter: drop-shadow(0 0 28px rgba(155, 140, 255, 0.45));
+  transform: rotate(-10deg);
+}
+
+.about-copy {
+  padding: 50px;
+}
+
+.about-copy h2 {
+  font-size: clamp(28px, 4vw, 44px);
+  line-height: 1.06;
+  letter-spacing: -0.055em;
+  margin: 16px 0;
+}
+
+.about-copy p {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.85;
+}
+
+/* FAQ */
+.faq-wrap {
+  max-width: 820px;
+  margin: auto;
+}
+
+.faq-item {
+  border-bottom: 1px solid var(--line);
+}
+
+.faq-q {
+  width: 100%;
+  padding: 22px 0;
+  background: none;
+  border: 0;
+  color: var(--white);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 15px;
+  gap: 16px;
+}
+
+.faq-q span {
+  font-size: 22px;
+  color: var(--cyan);
+  transition: transform 0.25s var(--ease);
+  flex-shrink: 0;
+}
+
+.faq-a {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s var(--ease);
+}
+
+.faq-a p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.85;
+  margin: 0;
+  padding: 0 36px 22px 0;
+}
+
+.faq-item.open .faq-a {
+  max-height: 200px;
+}
+
+.faq-item.open .faq-q span {
+  transform: rotate(45deg);
+}
+
+/* Upgraded Contact Section with Inline Brief Form */
+.contact-grid {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: 36px;
+  padding: 52px;
+  border: 1px solid rgba(155, 140, 255, 0.32);
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at 15% 110%, rgba(118, 97, 208, 0.26), transparent 60%), linear-gradient(135deg, rgba(20, 19, 38, 0.92), rgba(12, 14, 22, 0.96));
+  align-items: center;
+}
+
+.contact-copy h2 {
+  font-size: clamp(32px, 4.4vw, 52px);
+  letter-spacing: -0.06em;
+  line-height: 1.03;
+  margin: 16px 0 18px;
+}
+
+.contact-copy p {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.85;
+  margin: 0 0 26px;
+}
+
+.email-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line-bright);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.email-pill code {
+  font: 12px "DM Mono", monospace;
+  color: var(--white);
+}
+
+.copy-btn {
+  border: 1px solid rgba(105, 227, 209, 0.35);
+  background: rgba(105, 227, 209, 0.1);
+  color: var(--cyan);
+  border-radius: 8px;
+  padding: 6px 11px;
+  font: 10px "DM Mono", monospace;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.copy-btn:hover {
+  background: rgba(105, 227, 209, 0.2);
+}
+
+.brief-form {
+  background: rgba(10, 12, 20, 0.72);
+  border: 1px solid var(--line-bright);
+  border-radius: var(--radius-md);
+  padding: 28px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.field {
+  margin-bottom: 14px;
+}
+
+.field label {
+  display: block;
+  font: 10px "DM Mono", monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line-bright);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--white);
+  font-size: 13px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.field select option {
+  background: #10121c;
+  color: var(--white);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: var(--violet);
+  background: rgba(155, 140, 255, 0.06);
+}
+
+.field textarea {
+  min-height: 98px;
+  resize: vertical;
+}
+
+.form-success {
+  display: none;
+  text-align: center;
+  padding: 36px 16px;
+}
+
+.form-success.show {
+  display: block;
+}
+
+.success-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(105, 227, 209, 0.14);
+  border: 1px solid rgba(105, 227, 209, 0.45);
+  color: var(--cyan);
+  font-size: 22px;
+}
+
+/* Footer */
+footer {
+  padding: 58px 0 28px;
+  border-top: 1px solid var(--line);
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  gap: 36px;
+}
+
+.footer-brand p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.8;
+  max-width: 270px;
+}
+
+.footer-col strong {
+  font: 10px "DM Mono", monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #82889c;
+}
+
+.footer-col a {
+  display: block;
+  font-size: 12px;
+  color: #c2c5d0;
+  margin-top: 14px;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.footer-col a:hover {
+  color: var(--cyan);
+  transform: translateX(3px);
+}
+
+.copyright {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid var(--line);
+  margin-top: 46px;
+  padding-top: 22px;
+  font: 10px "DM Mono", monospace;
+  color: #707587;
+  letter-spacing: 0.08em;
+}
+
+/* Modals */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(4, 5, 10, 0.8);
+  backdrop-filter: blur(8px);
+  display: none;
+  place-items: center;
+  padding: 20px;
+}
+
+.modal.show {
+  display: grid;
+}
+
+.modal-box {
+  width: min(500px, 100%);
+  background: #121522;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  padding: 30px;
+  position: relative;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72);
+  animation: modalPop 0.28s var(--ease);
+}
+
+.modal-close {
+  position: absolute;
+  right: 18px;
+  top: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  color: var(--white);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 20px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.modal-close:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.modal-box h3 {
+  font-size: 24px;
+  margin: 14px 0 10px;
+  letter-spacing: -0.03em;
+}
+
+.modal-box p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.8;
+  margin: 0;
+}
+
+.modal-list {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 22px;
+  display: grid;
+  gap: 10px;
+}
+
+.modal-list li {
+  font-size: 12px;
+  color: #dfe2ee;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-list li::before {
+  content: "✓";
+  color: var(--cyan);
+  font-weight: 800;
+}
+
+.modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.modal-note {
+  font: 10px "DM Mono", monospace;
+  color: var(--cyan);
+}
+
+/* Scroll Reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.75s var(--ease), transform 0.75s var(--ease);
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes auroraDrift {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(4%, 6%) scale(1.08); }
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+@keyframes spinOrbit1 {
+  from { transform: rotate(-24deg); }
+  to { transform: rotate(336deg); }
+}
+
+@keyframes spinOrbit2 {
+  from { transform: rotate(52deg); }
+  to { transform: rotate(412deg); }
+}
+
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes modalPop {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 20px; }
+  .hero { padding-top: 66px; }
+  .visual-stage { height: 390px; }
+  .product-grid { grid-template-columns: repeat(2, 1fr); }
+  .service-grid { grid-template-columns: repeat(2, 1fr); }
+  .contact-grid { grid-template-columns: 1fr; padding: 34px; }
+  .footer-grid { grid-template-columns: 1.3fr 1fr 1fr; }
+}
+
+@media (max-width: 680px) {
+  .wrap { width: min(100% - 32px, var(--max)); }
+  .nav { height: 68px; }
+  .navlinks {
+    display: none;
+    position: absolute;
+    top: 68px;
+    left: 0;
+    right: 0;
+    background: rgba(9, 11, 18, 0.96);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--line);
+    padding: 18px 20px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .navlinks.open { display: flex; }
+  .navlinks a { padding: 14px 4px; border-bottom: 1px solid var(--line); }
+  .navlinks a::after { display: none; }
+  .nav-cta { display: none; }
+  .menu-btn { display: block; }
+  .hero { padding: 52px 0 42px; min-height: 0; }
+  .hero h1 { font-size: clamp(38px, 11.5vw, 58px); }
+  .hero-copy { font-size: 14px; }
+  .visual-stage { height: 310px; }
+  .orb { width: 200px; height: 200px; }
+  .orbit { width: 300px; height: 130px; }
+  .orbit.two { width: 280px; height: 185px; }
+  .float-card { padding: 10px 12px; }
+  .float-card strong { font-size: 10px; }
+  .float-card small { font-size: 8px; }
+  .fc-one { left: 0; top: 30px; }
+  .fc-two { right: 0; bottom: 40px; }
+  .fc-three { right: 0; top: 10px; }
+  .section { padding: 76px 0; }
+  .section-head { display: block; margin-bottom: 30px; }
+  .section-head p { margin-top: 14px; }
+  .value-grid, .service-grid, .portfolio-grid, .about-panel { grid-template-columns: 1fr; }
+  .project.featured-wide { grid-column: auto; display: block; }
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .product-cover { height: 155px; }
+  .cover-sheet { transform: scale(0.84) rotate(-7deg); }
+  .process-grid { grid-template-columns: repeat(2, 1fr); gap: 22px 14px; }
+  .about-art { min-height: 200px; }
+  .about-glyph { font-size: 92px; }
+  .about-copy { padding: 28px; }
+  .contact-grid { padding: 24px 18px; }
+  .form-row { grid-template-columns: 1fr; gap: 0; }
+  .brief-form { padding: 20px; }
+  .split-callout { flex-direction: column; align-items: flex-start; padding: 24px; }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .footer-brand { grid-column: 1 / -1; }
+  .copyright { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  .reveal { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+<div class="ambient-bg" aria-hidden="true"></div>
+<div class="noise-grid" aria-hidden="true"></div>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#home">
+      <span class="brand-mark">N</span>
+      <span>NYMOUSEX<small>DIGITAL STUDIO</small></span>
+    </a>
+    <nav class="navlinks" id="navlinks" aria-label="Navigasi utama">
+      <a href="#services">Services</a>
+      <a href="#work">Selected Work</a>
+      <a href="#products">Digital Products</a>
+      <a href="#about">About</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-primary nav-cta" href="#contact">Let's Talk <span class="arrow">↗</span></a>
+    <button class="menu-btn" id="menuBtn" aria-label="Buka navigasi" aria-expanded="false">☰</button>
+  </div>
+</header>
+
+<main>
+  <!-- Hero Section -->
+  <section class="hero" id="home">
+    <div class="wrap hero-grid">
+      <div class="hero-content">
+        <div class="status-badge">
+          <span class="status-dot"></span>
+          Open for Q1 2027 Projects
+        </div>
+        <div class="eyebrow" style="display:flex;">Independent digital studio · Indonesia</div>
+        <h1>Build your digital presence.<br><span class="gradient-text">Create what's next.</span></h1>
+        <p class="hero-copy">Kami mengubah ide menjadi pengalaman digital yang berfungsi. Website yang membangun kepercayaan, dan produk digital yang membantu kreator bergerak lebih cepat.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#contact">Start a Project <span class="arrow">↗</span></a>
+          <a class="btn btn-ghost" href="#products">Explore Products <span class="arrow">↓</span></a>
+        </div>
+        <div class="hero-foot">
+          <span><i class="dot"></i> Design-led development</span>
+          <span>✳ Built for what's next</span>
+        </div>
+      </div>
+
+      <div class="visual-stage" id="visualStage" aria-label="Visual abstrak digital NymouseX">
+        <div class="stage-inner" id="stageInner">
+          <div class="orb-glow"></div>
+          <div class="orb"></div>
+          <div class="orbit"></div>
+          <div class="orbit two"></div>
+          <div class="float-card fc-one">
+            <div class="mini-icon">✳</div>
+            <strong>Digital experiences</strong>
+            <small>DESIGN / DEVELOP / DEPLOY</small>
+          </div>
+          <div class="float-card fc-two">
+            <div class="mini-icon">⌘</div>
+            <strong>Ideas into products</strong>
+            <small>TOOLS FOR THE NEXT MOVE</small>
+          </div>
+          <div class="float-card fc-three">
+            <strong style="color:var(--cyan)">NX / 001</strong>
+            <small>CREATIVE TECHNOLOGY</small>
+          </div>
+          <div class="stage-label">A NEW DIGITAL PERSPECTIVE — 2026</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Infinite Ticker -->
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <span><b>WEB DESIGN</b> &amp; DEVELOPMENT</span><span>✳</span>
+      <span><b>DIGITAL</b> PRODUCTS</span><span>✳</span>
+      <span>CREATIVE <b>TECHNOLOGY</b></span><span>✳</span>
+      <span><b>BUILT</b> FOR GROWTH</span><span>✳</span>
+      <span><b>WEB DESIGN</b> &amp; DEVELOPMENT</span><span>✳</span>
+      <span><b>DIGITAL</b> PRODUCTS</span><span>✳</span>
+      <span>CREATIVE <b>TECHNOLOGY</b></span><span>✳</span>
+      <span><b>BUILT</b> FOR GROWTH</span><span>✳</span>
+    </div>
+  </div>
+
+  <!-- Value Grid -->
+  <section class="section">
+    <div class="wrap">
+      <div class="value-grid reveal">
+        <div class="value spotlight-card">
+          <span class="num">01 / CLARITY</span>
+          <h3>Purpose before pixels.</h3>
+          <p>Setiap keputusan desain punya alasan. Kami mulai dari tujuan bisnis, bukan sekadar tampilan.</p>
+        </div>
+        <div class="value spotlight-card">
+          <span class="num">02 / CRAFT</span>
+          <h3>Thoughtful by design.</h3>
+          <p>Detail visual, pengalaman pengguna, dan performa dirancang sebagai satu kesatuan.</p>
+        </div>
+        <div class="value spotlight-card">
+          <span class="num">03 / MOMENTUM</span>
+          <h3>Made to move forward.</h3>
+          <p>Solusi digital yang membantu bisnis tampil lebih siap dan ide berkembang lebih jauh.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Services -->
+  <section class="section" id="services">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="eyebrow">What we build</div>
+          <h2>Digital tools for ambitious businesses.</h2>
+        </div>
+        <p>Dari kehadiran online pertama hingga pengalaman digital yang lebih matang. Pilih solusi yang sesuai dengan tahap bisnismu.</p>
+      </div>
+      <div class="service-grid">
+        <div class="service spotlight-card reveal">
+          <span class="service-no">NX / 01</span>
+          <div class="iconbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg></div>
+          <h3>Business Website</h3>
+          <p>Website profesional untuk memperkuat kredibilitas, menjelaskan layanan, dan membantu pelanggan mengenal bisnismu.</p>
+        </div>
+        <div class="service spotlight-card reveal">
+          <span class="service-no">NX / 02</span>
+          <div class="iconbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20V8l8-4 8 4v12zM4 10h16M8 14h8M8 17h5"/></svg></div>
+          <h3>Restaurant &amp; F&amp;B</h3>
+          <p>Website untuk restoran, kafe, dan bisnis kuliner dengan menu yang mudah dijelajahi dan informasi yang jelas.</p>
+        </div>
+        <div class="service spotlight-card reveal">
+          <span class="service-no">NX / 03</span>
+          <div class="iconbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5h16v14H4zM8 9h8M8 12h5M8 15h7"/></svg></div>
+          <h3>Landing Page</h3>
+          <p>Halaman fokus untuk campaign, promosi, peluncuran produk, dan mengarahkan pengunjung ke satu tindakan.</p>
+        </div>
+        <div class="service spotlight-card reveal">
+          <span class="service-no">NX / 04</span>
+          <div class="iconbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20V5l8-2 8 2v15zM8 9h8M8 13h8M8 17h5"/></svg></div>
+          <h3>Company Profile</h3>
+          <p>Profil digital yang menyampaikan identitas, keunggulan, dan informasi perusahaan dengan lebih terstruktur.</p>
+        </div>
+        <div class="service spotlight-card reveal">
+          <span class="service-no">NX / 05</span>
+          <div class="iconbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8v8H8zM4 10h4M16 14h4"/></svg></div>
+          <h3>Product Catalog</h3>
+          <p>Katalog online yang menampilkan produk secara rapi sehingga calon pelanggan lebih mudah menemukan yang dicari.</p>
+        </div>
+        <div class="service spotlight-card reveal">
+          <span class="service-no">NX / 06</span>
+          <div class="iconbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v4m0 10v4M3 12h4m10 0h4M5.6 5.6l2.8 2.8m7.2 7.2 2.8 2.8m0-12.8-2.8 2.8m-7.2 7.2-2.8 2.8"/><circle cx="12" cy="12" r="4"/></svg></div>
+          <h3>Custom Digital Build</h3>
+          <p>Pengembangan khusus untuk kebutuhan digital yang tidak cocok dengan solusi siap pakai.</p>
+        </div>
+      </div>
+      <div class="split-callout spotlight-card reveal">
+        <div>
+          <strong>Have a business idea in mind?</strong>
+          <p>Ceritakan kebutuhanmu. Kita mulai dari percakapan sederhana.</p>
+        </div>
+        <a class="btn btn-primary" href="#contact">Discuss a project <span class="arrow">↗</span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Selected Work with Interactive Category Filter -->
+  <section class="section" id="work">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="eyebrow">Selected explorations</div>
+          <h2>Ideas, shaped into experiences.</h2>
+        </div>
+        <p>Contoh arah desain dan eksplorasi visual untuk menunjukkan kemungkinan yang bisa dibangun bersama.</p>
+      </div>
+
+      <div class="filter-tabs reveal" role="tablist" aria-label="Filter kategori proyek">
+        <button class="filter-btn active" data-filter="All" role="tab" aria-selected="true">All</button>
+        <button class="filter-btn" data-filter="F&B" role="tab" aria-selected="false">F&amp;B</button>
+        <button class="filter-btn" data-filter="Creative" role="tab" aria-selected="false">Creative</button>
+        <button class="filter-btn" data-filter="Local Brand" role="tab" aria-selected="false">Local Brand</button>
+      </div>
+
+      <div class="portfolio-grid" id="portfolioGrid">
+        <article class="project spotlight-card reveal" data-category="F&B" data-project-id="sora">
+          <div class="project-art">
+            <div class="browser">
+              <div class="browser-bar"><i></i><i></i><i></i></div>
+              <div class="browser-content">
+                <div class="mock-nav"><b>SORA / COFFEE</b><span>MENU &nbsp; STORY &nbsp; VISIT</span></div>
+                <div class="mock-hero">A slower kind<br>of coffee ritual.</div>
+                <div class="mock-sub">GOOD COFFEE. GOOD COMPANY. EVERY DAY.</div>
+                <span class="mock-button">EXPLORE OUR MENU ↗</span>
+                <div class="mock-menu"><span></span><span></span><span></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="project-info">
+            <div class="project-meta"><span>Concept project / 01</span><span>F&amp;B</span></div>
+            <h3>Sora Coffee House</h3>
+            <p>Eksplorasi website kafe dengan nuansa editorial, menu yang mudah dibaca, dan pengalaman brand yang hangat.</p>
+            <button type="button" class="text-link">Lihat detail konsep <span class="arrow">↗</span></button>
+          </div>
+        </article>
+
+        <article class="project spotlight-card reveal" data-category="Creative" data-project-id="form">
+          <div class="project-art">
+            <div class="browser">
+              <div class="browser-bar"><i></i><i></i><i></i></div>
+              <div class="browser-content">
+                <div class="mock-nav"><b>FORM / STUDIO</b><span>WORK &nbsp; ABOUT &nbsp; CONTACT</span></div>
+                <div class="mock-hero">Make room<br>for better ideas.</div>
+                <div class="mock-sub">INDEPENDENT CREATIVE PRACTICE</div>
+                <span class="mock-button" style="background:#8de1d3">VIEW SELECTED WORK ↗</span>
+                <div class="mock-menu"><span></span><span></span><span></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="project-info">
+            <div class="project-meta"><span>Concept project / 02</span><span>CREATIVE</span></div>
+            <h3>Form Creative Studio</h3>
+            <p>Konsep portofolio studio kreatif dengan tipografi tegas dan komposisi minimal.</p>
+            <button type="button" class="text-link">Lihat detail konsep <span class="arrow">↗</span></button>
+          </div>
+        </article>
+
+        <article class="project spotlight-card featured-wide reveal" data-category="Local Brand" data-project-id="atelier">
+          <div class="project-art">
+            <div class="browser">
+              <div class="browser-bar"><i></i><i></i><i></i></div>
+              <div class="browser-content">
+                <div class="mock-nav"><b>ATELIER / OBJECTS</b><span>COLLECTION &nbsp; JOURNAL</span></div>
+                <div class="mock-hero">Objects with<br>a point of view.</div>
+                <div class="mock-sub">DESIGNED TO BE USED. MADE TO BE KEPT.</div>
+                <span class="mock-button" style="background:#d9b88f">DISCOVER COLLECTION ↗</span>
+                <div class="mock-menu"><span></span><span></span><span></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="project-info">
+            <div class="project-meta"><span>Concept project / 03</span><span>LOCAL BRAND</span></div>
+            <h3>Atelier Objects</h3>
+            <p>Eksplorasi katalog digital untuk brand produk lokal dengan fokus pada presentasi produk dan storytelling material.</p>
+            <button type="button" class="text-link">Lihat detail konsep <span class="arrow">↗</span></button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Digital Products Shelf -->
+  <section class="section" id="products">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="eyebrow">The digital shelf</div>
+          <h2>Useful things for your next move.</h2>
+        </div>
+        <p>Resource digital yang dirancang untuk membantu proses kreatif, workflow, dan pengembangan produk.</p>
+      </div>
+
+      <div class="product-grid">
+        <article class="product spotlight-card reveal">
+          <div class="product-cover">
+            <div class="cover-sheet">
+              <span class="cover-mark">NYMOUSEX / PROMPT</span>
+              <span class="cover-title">THE<br>BRAND<br>VOICE KIT.</span>
+              <span class="cover-lines"></span>
+            </div>
+          </div>
+          <div class="product-body">
+            <span class="category">AI PROMPT PACK</span>
+            <h3>Brand Voice Prompt Kit</h3>
+            <p>Prompt terstruktur untuk membantu membangun tone of voice dan komunikasi brand.</p>
+            <div class="product-bottom">
+              <span class="price">Coming soon</span>
+              <button type="button" data-product="brand-voice">Preview ↗</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="product spotlight-card reveal">
+          <div class="product-cover">
+            <div class="cover-sheet">
+              <span class="cover-mark">NX / INTERFACE</span>
+              <span class="cover-title">AI AGENT<br>UI SYSTEM</span>
+              <span class="cover-lines"></span>
+            </div>
+          </div>
+          <div class="product-body">
+            <span class="category">UI KIT</span>
+            <h3>AI Agent Interface Kit</h3>
+            <p>Eksplorasi komponen antarmuka untuk dashboard dan aplikasi AI agent.</p>
+            <div class="product-bottom">
+              <span class="price">Coming soon</span>
+              <button type="button" data-product="ai-agent">Preview ↗</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="product spotlight-card reveal">
+          <div class="product-cover">
+            <div class="cover-sheet">
+              <span class="cover-mark">NX / WEB TEMPLATE</span>
+              <span class="cover-title">STUDIO<br>WEB KIT.</span>
+              <span class="cover-lines"></span>
+            </div>
+          </div>
+          <div class="product-body">
+            <span class="category">WEBSITE TEMPLATE</span>
+            <h3>Studio Website Template</h3>
+            <p>Fondasi website modern untuk studio, freelancer, dan bisnis kreatif.</p>
+            <div class="product-bottom">
+              <span class="price">Coming soon</span>
+              <button type="button" data-product="studio-web">Preview ↗</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="product spotlight-card reveal">
+          <div class="product-cover">
+            <div class="cover-sheet">
+              <span class="cover-mark">NX / FIELD GUIDE</span>
+              <span class="cover-title">DIGITAL<br>GROWTH<br>NOTES.</span>
+              <span class="cover-lines"></span>
+            </div>
+          </div>
+          <div class="product-body">
+            <span class="category">E-BOOK / GUIDE</span>
+            <h3>Digital Growth Field Guide</h3>
+            <p>Panduan praktis untuk merapikan fondasi digital sebuah bisnis.</p>
+            <div class="product-bottom">
+              <span class="price">Coming soon</span>
+              <button type="button" data-product="growth-guide">Preview ↗</button>
+            </div>
+          </div>
+        </article>
+      </div>
+      <p class="muted" style="font-size:11px;margin-top:18px">Produk di atas merupakan contoh katalog konsep. Harga dan tautan pembelian Lynk.id akan ditambahkan setelah produk resmi diluncurkan.</p>
+    </div>
+  </section>
+
+  <!-- Process -->
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="eyebrow">How we work</div>
+          <h2>From first thought to live experience.</h2>
+        </div>
+        <p>Proses dibuat transparan agar kamu tahu apa yang sedang dikerjakan dan apa langkah berikutnya.</p>
+      </div>
+      <div class="process-grid">
+        <div class="step reveal">
+          <span class="step-no">01 / DISCOVER</span>
+          <h3>Understand the goal.</h3>
+          <p>Kita bahas bisnis, target pengunjung, kebutuhan, dan hasil yang ingin dicapai.</p>
+        </div>
+        <div class="step reveal">
+          <span class="step-no">02 / DESIGN</span>
+          <h3>Shape the direction.</h3>
+          <p>Menentukan struktur, alur pengguna, dan arah visual sebelum masuk pengembangan.</p>
+        </div>
+        <div class="step reveal">
+          <span class="step-no">03 / BUILD</span>
+          <h3>Make it work.</h3>
+          <p>Mengembangkan website responsif dengan perhatian pada detail dan performa.</p>
+        </div>
+        <div class="step reveal">
+          <span class="step-no">04 / LAUNCH</span>
+          <h3>Ready for the world.</h3>
+          <p>Pengujian, penyempurnaan, dan persiapan peluncuran sesuai ruang lingkup proyek.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section class="section" id="about">
+    <div class="wrap">
+      <div class="about-panel spotlight-card reveal">
+        <div class="about-art">
+          <div class="about-glyph">NX</div>
+        </div>
+        <div class="about-copy">
+          <div class="eyebrow">A little about us</div>
+          <h2>Small details.<br><span class="gradient-text">Bigger possibilities.</span></h2>
+          <p>NymouseX adalah digital studio yang berfokus pada pembuatan website dan resource digital. Kami percaya teknologi seharusnya membuat ide lebih mudah diwujudkan — dengan desain yang jelas, pengalaman yang nyaman, dan eksekusi yang thoughtful.</p>
+          <p>Kami sedang membangun ruang untuk membantu bisnis dan kreator melangkah lebih jauh di dunia digital.</p>
+          <a class="text-link" href="#contact">Get to know us through a project <span class="arrow">↗</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="eyebrow">Good to know</div>
+          <h2>Questions, answered.</h2>
+        </div>
+        <p>Beberapa hal yang mungkin ingin kamu ketahui sebelum memulai.</p>
+      </div>
+      <div class="faq-wrap reveal">
+        <div class="faq-item">
+          <button class="faq-q">Website seperti apa yang bisa dibuat NymouseX?<span>+</span></button>
+          <div class="faq-a"><p>Kami berfokus pada website bisnis, restoran dan F&amp;B, landing page, company profile, katalog produk, serta kebutuhan pengembangan digital khusus.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">Apakah bisa membuat website untuk bisnis kecil?<span>+</span></button>
+          <div class="faq-a"><p>Bisa. Ruang lingkup dan pendekatan akan disesuaikan dengan kebutuhan, tujuan, dan anggaran proyek.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">Bagaimana cara membeli produk digital?<span>+</span></button>
+          <div class="faq-a"><p>Produk yang sudah tersedia nantinya akan memiliki halaman informasi dan tautan checkout melalui Lynk.id. Saat ini katalog masih berupa preview konsep.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">Berapa lama pengerjaan website?<span>+</span></button>
+          <div class="faq-a"><p>Waktu pengerjaan bergantung pada jumlah halaman, fitur, kesiapan konten, dan kompleksitas desain. Estimasi akan dibahas setelah kebutuhan proyek dipahami.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">Bagaimana cara memulai project?<span>+</span></button>
+          <div class="faq-a"><p>Isi form brief singkat di bagian Contact atau salin email kami untuk diskusi awal. Kami akan menindaklanjuti melalui kanal kontak yang kamu cantumkan.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Upgraded Contact Section -->
+  <section class="section" id="contact">
+    <div class="wrap">
+      <div class="contact-grid spotlight-card reveal">
+        <div class="contact-copy">
+          <div class="eyebrow">Your next move starts here</div>
+          <h2>Let's make something <span class="gradient-text">meaningful.</span></h2>
+          <p>Punya ide website atau sedang mencari resource digital yang tepat? Kirim brief singkat lewat form di samping atau hubungi kami langsung lewat email.</p>
+          <div class="email-pill">
+            <code id="emailText">hello@nymousex.my.id</code>
+            <button type="button" class="copy-btn" id="copyEmailBtn">Copy</button>
+          </div>
+        </div>
+
+        <div class="brief-form">
+          <form id="projectBriefForm">
+            <div class="form-row">
+              <div class="field">
+                <label for="briefName">Nama</label>
+                <input type="text" id="briefName" name="name" placeholder="Nama kamu" required>
+              </div>
+              <div class="field">
+                <label for="briefContact">Email / WhatsApp</label>
+                <input type="text" id="briefContact" name="contact" placeholder="email@domain.com / 08..." required>
+              </div>
+            </div>
+            <div class="field">
+              <label for="briefType">Tipe Project</label>
+              <select id="briefType" name="type" required>
+                <option value="Business Website">Business Website</option>
+                <option value="Restaurant & F&B">Restaurant &amp; F&amp;B</option>
+                <option value="Landing Page">Landing Page</option>
+                <option value="Company Profile">Company Profile</option>
+                <option value="Product Catalog">Product Catalog</option>
+                <option value="Custom Digital Build">Custom Digital Build</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="briefMessage">Pesan Singkat</label>
+              <textarea id="briefMessage" name="message" placeholder="Ceritakan singkat kebutuhan atau ide project kamu..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Kirim Brief Project <span class="arrow">↗</span></button>
+          </form>
+
+          <div class="form-success" id="formSuccess" role="status" aria-live="polite">
+            <div class="success-icon">✓</div>
+            <h3 style="margin:0 0 8px;">Brief diterima!</h3>
+            <p class="muted" style="font-size:13px;line-height:1.7;margin:0 0 20px;">Terima kasih sudah menghubungi NymouseX. Pesanmu sudah tercatat di sesi ini dan siap kami tindak lanjuti.</p>
+            <button type="button" class="btn btn-ghost" id="resetFormBtn">Kirim brief lain</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#home">
+          <span class="brand-mark">N</span>
+          <span>NYMOUSEX<small>DIGITAL STUDIO</small></span>
+        </a>
+        <p>Digital experiences, thoughtful development, and useful products for what's next.</p>
+      </div>
+      <div class="footer-col">
+        <strong>Explore</strong>
+        <a href="#services">Services</a>
+        <a href="#work">Selected Work</a>
+        <a href="#products">Digital Products</a>
+      </div>
+      <div class="footer-col">
+        <strong>Studio</strong>
+        <a href="#about">About NymouseX</a>
+        <a href="#faq">FAQ</a>
+        <a href="#contact">Contact</a>
+      </div>
+      <div class="footer-col">
+        <strong>Online</strong>
+        <a href="#contact">Email us ↗</a>
+        <a href="#home">Back to top ↑</a>
+      </div>
+    </div>
+    <div class="copyright">
+      <span>© 2026 NYMOUSEX. ALL RIGHTS RESERVED.</span>
+      <span>DESIGNED TO MOVE IDEAS FORWARD.</span>
+    </div>
+  </div>
+</footer>
+
+<!-- Reusable Detail Modal (Projects & Digital Products) -->
+<div class="modal" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <button class="modal-close" id="modalClose" aria-label="Tutup">×</button>
+    <div class="eyebrow" id="modalEyebrow">Preview</div>
+    <h3 id="modalTitle">Title</h3>
+    <p id="modalDesc">Description</p>
+    <ul class="modal-list" id="modalList"></ul>
+    <div class="modal-actions">
+      <span class="modal-note" id="modalNote">NYMOUSEX / COMING SOON</span>
+      <a class="btn btn-primary" id="modalCta" href="#contact">Tanya / Pesan <span class="arrow">↗</span></a>
+    </div>
+  </div>
+</div>
+
+<script>
+// Mobile Navigation Drawer
+const menuBtn = document.getElementById('menuBtn');
+const navLinks = document.getElementById('navlinks');
+menuBtn.addEventListener('click', () => {
+  const isOpen = navLinks.classList.toggle('open');
+  menuBtn.textContent = isOpen ? '×' : '☰';
+  menuBtn.setAttribute('aria-expanded', String(isOpen));
+});
+navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+  navLinks.classList.remove('open');
+  menuBtn.textContent = '☰';
+  menuBtn.setAttribute('aria-expanded', 'false');
+}));
+
+// Scroll Reveal Observer
+const revealObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      revealObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+// Active Section Navigation Highlight
+const sections = [...document.querySelectorAll('main section[id]')];
+const navItems = [...document.querySelectorAll('.navlinks a')];
+const activeObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      navItems.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id));
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => activeObserver.observe(s));
+
+// Cursor Spotlight Tracking on Glass Cards
+document.querySelectorAll('.spotlight-card').forEach(card => {
+  card.addEventListener('pointermove', e => {
+    const rect = card.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    card.style.setProperty('--mx', x + '%');
+    card.style.setProperty('--my', y + '%');
+  });
+});
+
+// Subtle 3D Tilt on Hero Orbital Stage
+const visualStage = document.getElementById('visualStage');
+const stageInner = document.getElementById('stageInner');
+if (visualStage && stageInner && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+  visualStage.addEventListener('pointermove', e => {
+    const r = visualStage.getBoundingClientRect();
+    const dx = (e.clientX - r.left) / r.width - 0.5;
+    const dy = (e.clientY - r.top) / r.height - 0.5;
+    stageInner.style.transform = `rotateY(${dx * 14}deg) rotateX(${-dy * 14}deg)`;
+  });
+  visualStage.addEventListener('pointerleave', () => {
+    stageInner.style.transform = 'rotateY(0deg) rotateX(0deg)';
+  });
+}
+
+// Selected Work Category Filter
+const filterBtns = document.querySelectorAll('.filter-btn');
+const projectCards = document.querySelectorAll('.project');
+filterBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const filter = btn.dataset.filter;
+    filterBtns.forEach(b => {
+      b.classList.toggle('active', b === btn);
+      b.setAttribute('aria-selected', String(b === btn));
+    });
+    let visibleIndex = 0;
+    projectCards.forEach(card => {
+      const match = filter === 'All' || card.dataset.category === filter;
+      card.classList.toggle('hidden', !match);
+      card.classList.remove('featured-wide');
+      if (match) {
+        visibleIndex++;
+      }
+    });
+    if (filter === 'All') {
+      const atelier = document.querySelector('[data-project-id="atelier"]');
+      if (atelier) atelier.classList.add('featured-wide');
+    } else if (visibleIndex === 1) {
+      const onlyCard = [...projectCards].find(c => !c.classList.contains('hidden'));
+      if (onlyCard) onlyCard.classList.add('featured-wide');
+    }
+  });
+});
+
+// Detail Modal Data (Projects & Products)
+const projectData = {
+  sora: {
+    eyebrow: 'Project Concept / F&B',
+    title: 'Sora Coffee House',
+    desc: 'Eksplorasi website kafe dengan nuansa editorial hangat, struktur menu interaktif, dan informasi lokasi yang langsung terbaca di perangkat mobile.',
+    items: [
+      'Menu kopi & pastry dengan kategori rapi',
+      'Story brand & galeri suasana kedai',
+      'Integrasi peta lokasi & tombol reservasi'
+    ],
+    note: 'CONCEPT / 01',
+    ctaText: 'Bangun konsep serupa ↗',
+    ctaHref: '#contact'
+  },
+  form: {
+    eyebrow: 'Project Concept / Creative',
+    title: 'Form Creative Studio',
+    desc: 'Konsep portofolio studio kreatif dengan tipografi tegas, grid asimetris minimalis, dan navigasi showcase karya yang cepat.',
+    items: [
+      'Layout editorial fokus pada visual karya',
+      'Halaman studi kasus yang terstruktur',
+      'Form inquiry proyek ringan & responsif'
+    ],
+    note: 'CONCEPT / 02',
+    ctaText: 'Bangun konsep serupa ↗',
+    ctaHref: '#contact'
+  },
+  atelier: {
+    eyebrow: 'Project Concept / Local Brand',
+    title: 'Atelier Objects',
+    desc: 'Katalog digital untuk brand produk lokal dengan penekanan pada fotografi produk, cerita material, dan pengalaman jelajah koleksi.',
+    items: [
+      'Katalog koleksi dengan filter kategori',
+      'Detail produk & catatan material',
+      'Siap dihubungkan ke checkout WhatsApp / marketplace'
+    ],
+    note: 'CONCEPT / 03',
+    ctaText: 'Bangun konsep serupa ↗',
+    ctaHref: '#contact'
+  }
+};
+
+const productData = {
+  'brand-voice': {
+    eyebrow: 'AI Prompt Pack / Digital Product',
+    title: 'Brand Voice Prompt Kit',
+    desc: 'Kumpulan prompt terstruktur untuk membantu founder dan kreator merumuskan tone of voice, pesan inti, dan copywriting brand yang konsisten.',
+    items: [
+      '30+ template prompt siap pakai',
+      'Framework positioning & persona audiens',
+      'Contoh output untuk web & media sosial'
+    ],
+    note: 'COMING SOON · LYNK.ID',
+    ctaText: 'Daftar minat ↗',
+    ctaHref: '#contact'
+  },
+  'ai-agent': {
+    eyebrow: 'UI Kit / Digital Product',
+    title: 'AI Agent Interface Kit',
+    desc: 'Komponen antarmuka modern bertema gelap untuk membangun dashboard, panel kontrol, dan pengalaman chat AI agent.',
+    items: [
+      'Komponen chat, status badge & card modular',
+      'Sistem warna dark galaxy & tipografi siap pakai',
+      'Responsif untuk desktop & mobile'
+    ],
+    note: 'COMING SOON · LYNK.ID',
+    ctaText: 'Daftar minat ↗',
+    ctaHref: '#contact'
+  },
+  'studio-web': {
+    eyebrow: 'Website Template / Digital Product',
+    title: 'Studio Website Template',
+    desc: 'Fondasi landing page satu file yang ringan, cepat, dan mudah dikustomisasi untuk studio, agensi kecil, dan freelancer.',
+    items: [
+      'Kode HTML, CSS & JS bersih tanpa ribet',
+      'Bagian Services, Work, FAQ & Brief Form',
+      'Dioptimalkan untuk performa & SEO dasar'
+    ],
+    note: 'COMING SOON · LYNK.ID',
+    ctaText: 'Daftar minat ↗',
+    ctaHref: '#contact'
+  },
+  'growth-guide': {
+    eyebrow: 'E-Book & Guide / Digital Product',
+    title: 'Digital Growth Field Guide',
+    desc: 'Panduan ringkas dan praktis untuk merapikan fondasi digital bisnis agar lebih dipercaya calon pelanggan online.',
+    items: [
+      'Checklist audit website & halaman penawaran',
+      'Struktur copywriting yang mengarahkan aksi',
+      'Tips peluncuran & iterasi cepat'
+    ],
+    note: 'COMING SOON · LYNK.ID',
+    ctaText: 'Daftar minat ↗',
+    ctaHref: '#contact'
+  }
+};
+
+const modal = document.getElementById('detailModal');
+const modalEyebrow = document.getElementById('modalEyebrow');
+const modalTitle = document.getElementById('modalTitle');
+const modalDesc = document.getElementById('modalDesc');
+const modalList = document.getElementById('modalList');
+const modalNote = document.getElementById('modalNote');
+const modalCta = document.getElementById('modalCta');
+
+function openDetailModal(data) {
+  if (!data) return;
+  modalEyebrow.textContent = data.eyebrow;
+  modalTitle.textContent = data.title;
+  modalDesc.textContent = data.desc;
+  modalList.innerHTML = data.items.map(item => `<li>${item}</li>`).join('');
+  modalNote.textContent = data.note;
+  modalCta.textContent = data.ctaText;
+  modalCta.href = data.ctaHref;
+  modal.classList.add('show');
+}
+
+function closeModal() {
+  modal.classList.remove('show');
+}
+
+projectCards.forEach(card => {
+  card.addEventListener('click', () => {
+    openDetailModal(projectData[card.dataset.projectId]);
+  });
+});
+
+document.querySelectorAll('[data-product]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    openDetailModal(productData[btn.dataset.product]);
+  });
+});
+
+document.getElementById('modalClose').addEventListener('click', closeModal);
+modalCta.addEventListener('click', closeModal);
+modal.addEventListener('click', e => {
+  if (e.target === modal) closeModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+
+// FAQ Accordion
+document.querySelectorAll('.faq-q').forEach(q => {
+  q.addEventListener('click', () => {
+    const item = q.parentElement;
+    const wasOpen = item.classList.contains('open');
+    document.querySelectorAll('.faq-item').forEach(x => x.classList.remove('open'));
+    if (!wasOpen) item.classList.add('open');
+  });
+});
+
+// Copy Email to Clipboard (iFrame-safe fallback)
+const copyEmailBtn = document.getElementById('copyEmailBtn');
+const emailText = document.getElementById('emailText').textContent.trim();
+copyEmailBtn.addEventListener('click', () => {
+  const tempInput = document.createElement('textarea');
+  tempInput.value = emailText;
+  document.body.appendChild(tempInput);
+  tempInput.select();
+  try {
+    document.execCommand('copy');
+    copyEmailBtn.textContent = 'Copied!';
+    setTimeout(() => { copyEmailBtn.textContent = 'Copy'; }, 2000);
+  } catch (err) {
+    copyEmailBtn.textContent = 'Failed';
+  }
+  document.body.removeChild(tempInput);
+});
+
+// Interactive Project Brief Form
+const briefForm = document.getElementById('projectBriefForm');
+const formSuccess = document.getElementById('formSuccess');
+const resetFormBtn = document.getElementById('resetFormBtn');
+
+briefForm.addEventListener('submit', e => {
+  e.preventDefault();
+  briefForm.style.display = 'none';
+  formSuccess.classList.add('show');
+});
+
+resetFormBtn.addEventListener('click', () => {
+  briefForm.reset();
+  formSuccess.classList.remove('show');
+  briefForm.style.display = 'block';
+});
+</script>
+</body>
+</html>
