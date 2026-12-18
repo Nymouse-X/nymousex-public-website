@@ -5,10 +5,10 @@
   "framework": null,
   "functions": {
     "api/admin/*.ts": {
-      "runtime": "nodejs22.x"
+      "maxDuration": 15
     },
     "api/news/*.ts": {
-      "runtime": "nodejs22.x"
+      "maxDuration": 60
     }
   },
   "rewrites": [
