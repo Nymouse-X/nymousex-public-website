@@ -28,17 +28,13 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 }) => {
   const [activeBlueprintTab, setActiveBlueprintTab] = useState<BlueprintTab>('skills');
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
-  const [showDemoPreviewReviews, setShowDemoPreviewReviews] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
 
   const checkout = getCheckoutConfig(product.id);
   const verifiedSales = TRANSACTION_STATS.byProduct[product.id] ?? 0;
 
   const verifiedProductReviews = REVIEWS_DATA.filter(
-    (r) => r.productId === product.id && r.verifiedPurchase && !r.isDemo
-  );
-  const demoProductReviews = REVIEWS_DATA.filter(
-    (r) => r.productId === product.id && r.isDemo
+    (review) => review.productId === product.id && review.verifiedPurchase
   );
 
   const isBlueprint = product.id === 'ai-money-blueprint';
@@ -461,24 +457,13 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   <div className="eyebrow">09 · Verified Buyer Reviews</div>
                   <h2 className="mt-3 text-2xl font-bold text-white">Ulasan Pembeli</h2>
                 </div>
-                {demoProductReviews.length > 0 && (
-                  <button
-                    type="button"
-                    className="filter-btn"
-                    onClick={() => setShowDemoPreviewReviews((prev) => !prev)}
-                  >
-                    {showDemoPreviewReviews
-                      ? 'Sembunyikan Demo Preview'
-                      : `Lihat Contoh Demo (${demoProductReviews.length})`}
-                  </button>
-                )}
               </div>
 
               {verifiedProductReviews.length === 0 ? (
                 <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.02] p-5 text-sm text-slate-300">
-                  Belum ada review pembeli terverifikasi untuk{' '}
-                  <strong className="text-white">{product.title}</strong>. Jadilah pembeli pertama
-                  setelah produk resmi dirilis di Lynk.id.
+                  Belum ada ulasan pelanggan. Jadilah salah satu pengguna pertama yang membagikan
+                  pengalaman bersama NymouseX untuk{' '}
+                  <strong className="text-white">{product.title}</strong>.
                 </div>
               ) : (
                 <div className="mt-5 grid grid-cols-1 gap-4">
@@ -497,28 +482,6 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                         </span>
                       </div>
                       <p className="mt-2 text-sm text-slate-300">{rev.comment}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {showDemoPreviewReviews && demoProductReviews.length > 0 && (
-                <div className="mt-5 space-y-3 border-t border-white/10 pt-5">
-                  <div className="text-xs font-mono text-amber-300 uppercase tracking-wider">
-                    Preview Desain (Bukan Testimoni Asli)
-                  </div>
-                  {demoProductReviews.map((rev) => (
-                    <div
-                      key={rev.id}
-                      className="rounded-xl border border-white/10 bg-black/30 p-4 text-xs"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-white">
-                          {rev.reviewerName} · <span className="text-slate-400">{rev.role}</span>
-                        </span>
-                        <span className="font-mono text-amber-300">DEMO REVIEW</span>
-                      </div>
-                      <p className="mt-2 text-slate-300 leading-relaxed">{rev.comment}</p>
                     </div>
                   ))}
                 </div>

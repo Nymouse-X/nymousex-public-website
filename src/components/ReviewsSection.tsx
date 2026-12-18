@@ -67,31 +67,28 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
     }
   }, [localReviews]);
 
-  const allReviews: LocalSubmittedReview[] = useMemo(
-    () => [...localReviews, ...REVIEWS_DATA],
-    [localReviews]
+  const verifiedReviews = useMemo(
+    () => REVIEWS_DATA.filter((review) => review.verifiedPurchase),
+    []
   );
 
-  const verifiedCount = useMemo(
-    () => allReviews.filter((r) => r.verifiedPurchase && !r.isDemo).length,
-    [allReviews]
-  );
+  const verifiedCount = verifiedReviews.length;
 
   const productFilterOptions = useMemo(() => {
     const map = new Map<string, string>();
-    allReviews.forEach((rev) => {
-      if (!map.has(rev.productId)) {
-        map.set(rev.productId, rev.productName);
+    verifiedReviews.forEach((review) => {
+      if (!map.has(review.productId)) {
+        map.set(review.productId, review.productName);
       }
     });
     return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
-  }, [allReviews]);
+  }, [verifiedReviews]);
 
   const filteredReviews = useMemo(() => {
     const list =
       selectedProductFilter === 'all'
-        ? [...allReviews]
-        : allReviews.filter((r) => r.productId === selectedProductFilter);
+        ? [...verifiedReviews]
+        : verifiedReviews.filter((review) => review.productId === selectedProductFilter);
 
     list.sort((a, b) => {
       if (sortBy === 'highest') {
@@ -101,7 +98,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
     });
 
     return list;
-  }, [allReviews, selectedProductFilter, sortBy]);
+  }, [verifiedReviews, selectedProductFilter, sortBy]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -154,7 +151,6 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
       date: isoDate,
       dateDisplay: displayDate,
       verifiedPurchase: false,
-      isDemo: false,
       isLocalSubmission: true,
     };
 
@@ -200,10 +196,10 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
             <span className="text-slate-400" aria-hidden="true">
               ·
             </span>
-            <span className="text-amber-300 font-mono text-[11px]">
+            <span className="text-slate-400 font-mono text-[11px]">
               {verifiedCount === 0
-                ? 'Menampilkan contoh preview desain (Demo Review) hingga ulasan terverifikasi Lynk.id masuk.'
-                : 'Ulasan terverifikasi ditampilkan teratas.'}
+                ? 'Belum ada ulasan terverifikasi.'
+                : 'Hanya ulasan terverifikasi yang ditampilkan.'}
             </span>
           </div>
 
@@ -241,8 +237,8 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
             className="mb-6 rounded-xl border border-cyan-400/35 bg-cyan-400/10 p-4 text-xs text-slate-200 flex flex-wrap items-center justify-between gap-3"
           >
             <span>
-              Terima kasih! Ulasanmu berhasil ditambahkan di tampilan browser ini dan langsung muncul
-              di daftar ulasan di bawah.
+              Catatan tersimpan di browser ini saja. Tidak dikirim ke NymouseX atau Lynk.id dan
+              tidak dihitung sebagai ulasan terverifikasi.
             </span>
             <button
               type="button"
@@ -269,9 +265,14 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
                 </h3>
               </div>
               <span className="text-[11px] font-mono text-slate-400">
-                Tersimpan otomatis di perangkatmu
+                Catatan lokal · tidak dipublikasikan
               </span>
             </div>
+
+            <p className="text-xs leading-relaxed text-slate-400 m-0 -mt-2">
+              Form ini hanya menyimpan catatan di perangkatmu. Belum ada mekanisme pengiriman ulasan
+              terverifikasi ke Lynk.id, jadi catatan ini tidak tampil sebagai ulasan publik.
+            </p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
@@ -392,14 +393,14 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
                 Batal
               </button>
               <button type="submit" className="btn btn-primary py-2.5 px-5 text-xs">
-                Kirim Ulasan ↗
+                Simpan Catatan Lokal
               </button>
             </div>
           </form>
         )}
 
-        {/* Interactive Featured Spotlight Quote Carousel */}
-        {featuredReview && (
+        {/* Interactive Featured Spotlight Quote Carousel — only verified reviews */}
+        {filteredReviews.length > 0 && (
           <div
             className="mb-7 rounded-2xl border border-violet-400/35 bg-gradient-to-br from-[#16152c]/95 via-[#10121e]/95 to-[#0b1318]/95 p-6 md:p-9 spotlight-card"
             onPointerMove={onSpotlightMove}
@@ -483,7 +484,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
             }`}
             onClick={() => setSelectedProductFilter('all')}
           >
-            Semua ({allReviews.length})
+            Semua ({verifiedReviews.length})
           </button>
           {productFilterOptions.map((item) => (
             <button
@@ -500,6 +501,26 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
             </button>
           ))}
         </div>
+
+        {filteredReviews.length === 0 && (
+          <div className="mb-6 rounded-2xl border border-violet-400/25 bg-[#0e1019]/80 p-8 text-center">
+            <div
+              className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-violet-400/35 bg-violet-400/10 text-lg text-violet-300"
+              aria-hidden="true"
+            >
+              ☆
+            </div>
+            <h3 className="mt-4 text-lg font-bold text-white">Belum ada ulasan pelanggan.</h3>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-400">
+              {selectedProductFilter === 'all'
+                ? 'Jadilah salah satu pengguna pertama yang membagikan pengalaman bersama NymouseX.'
+                : 'Belum ada ulasan terverifikasi untuk produk ini. Jadilah salah satu pengguna pertama yang membagikan pengalaman bersama NymouseX.'}
+            </p>
+            <p className="mt-3 text-[11px] font-mono uppercase tracking-wider text-slate-500">
+              Ulasan ditampilkan hanya setelah tersedia melalui mekanisme resmi yang didukung proyek.
+            </p>
+          </div>
+        )}
 
         {/* Interactive Review Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -561,6 +582,44 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = ({
             );
           })}
         </div>
+
+        {localReviews.length > 0 && (
+          <section
+            className="mt-8 rounded-2xl border border-white/10 bg-[#0e1019]/80 p-6"
+            aria-label="Catatan lokal di perangkat ini"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="eyebrow">Catatan Anda · Perangkat Ini</div>
+                <h3 className="mt-2 text-lg font-bold text-white">
+                  Disimpan lokal, belum terverifikasi
+                </h3>
+              </div>
+              <span className="text-[11px] font-mono text-slate-400">
+                {localReviews.length} catatan
+              </span>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+              {localReviews.map((review) => (
+                <div
+                  key={review.id}
+                  className="rounded-xl border border-white/10 bg-white/[0.02] p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-white">{review.reviewerName}</span>
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                      Tersimpan Lokal · Belum Terverifikasi
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-300">{review.comment}</p>
+                  <div className="mt-3 text-[11px] text-slate-400">
+                    {review.productName} · {review.dateDisplay}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </section>
   );
