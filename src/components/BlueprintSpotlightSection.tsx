@@ -4,8 +4,8 @@ import {
   AI_BLUEPRINT_CUSTOMER_PROBLEMS,
   AI_BLUEPRINT_MODULES,
   AI_BLUEPRINT_WHY_FIT,
-  DigitalProduct,
 } from '../data/marketplaceData';
+import { ManagedProduct, sanitizeExternalUrl } from '../data/productTypes';
 import {
   handleCardPointerLeave,
   handleCardPointerMove,
@@ -16,14 +16,16 @@ import { MobileFloatingSheet } from './MobileFloatingSheet';
 import { ThemeAdaptiveMedia } from './ThemeAdaptiveMedia';
 
 interface BlueprintSpotlightSectionProps {
-  product: DigitalProduct;
-  onViewFullDetail: (product: DigitalProduct) => void;
+  product: ManagedProduct;
+  onViewFullDetail: (product: ManagedProduct) => void;
+  onTrackBuyClick?: (productId: string) => void;
   onSpotlightMove: (e: React.PointerEvent<HTMLElement>) => void;
 }
 
 export const BlueprintSpotlightSection: React.FC<BlueprintSpotlightSectionProps> = ({
   product,
   onViewFullDetail,
+  onTrackBuyClick,
 }) => {
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
 
@@ -35,7 +37,11 @@ export const BlueprintSpotlightSection: React.FC<BlueprintSpotlightSectionProps>
     AI_BLUEPRINT_MODULES[0]?.code ?? 'MODUL 01'
   );
 
-  const checkout = getCheckoutConfig(product.id);
+  const fallbackCheckout = getCheckoutConfig(product.id);
+  const checkout = {
+    ...fallbackCheckout,
+    url: sanitizeExternalUrl(product.checkoutUrl, fallbackCheckout.url),
+  };
 
   const toggleModule = (code: string) => {
     setExpandedModules((prev) => ({
@@ -322,6 +328,7 @@ export const BlueprintSpotlightSection: React.FC<BlueprintSpotlightSectionProps>
                   href={checkout.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => onTrackBuyClick?.(product.id)}
                   className="btn btn-primary btn-magnetic whitespace-nowrap"
                   onPointerMove={(e) => handleMagneticPointerMove(e, 4.5)}
                   onPointerLeave={handleMagneticPointerLeave}

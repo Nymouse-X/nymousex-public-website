@@ -83,6 +83,7 @@ export const NAV_LINKS = [
   { label: 'AI Money Blueprint', href: '#blueprint' },
   { label: 'Produk Digital', href: '#products' },
   { label: 'Ulasan', href: '#reviews' },
+  { label: 'Blog', href: '#blog' },
 ];
 
 export const VALUES = [

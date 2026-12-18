@@ -2891,4 +2891,449 @@ textarea {
   }
 }
 
+/* ==========================================================================
+   SCALEV HIGH-CONVERTING DETAIL PAGE & ADMIN PORTAL (NIGHT & DAY DUAL-THEME)
+   ========================================================================== */
+
+/* Floating Admin Portal Quick-Access Popover under Sun/Moon Toggle */
+.admin-portal-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 80;
+  animation: adminPopoverIn 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.admin-portal-popover-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(155, 140, 255, 0.42);
+  background: rgba(14, 16, 28, 0.94);
+  backdrop-filter: blur(16px);
+  color: #e9e6ff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), 0 0 18px rgba(139, 92, 246, 0.22);
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.admin-portal-popover-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(105, 227, 209, 0.65);
+}
+
+:root[data-theme="light"] .admin-portal-popover-btn {
+  border-color: rgba(217, 119, 6, 0.45);
+  background: rgba(255, 253, 249, 0.96);
+  color: #7c2d12;
+  box-shadow: 0 12px 30px rgba(146, 64, 14, 0.16), 0 0 16px rgba(251, 191, 36, 0.24);
+}
+
+@keyframes adminPopoverIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Cinematic Fade-Zoom Portal Transition for Admin Login & Dashboard */
+.admin-portal-enter {
+  animation: adminPortalZoom 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes adminPortalZoom {
+  from {
+    opacity: 0;
+    transform: scale(0.975) translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+/* Scalev Detail Page Surfaces (Dark Mode) */
+.scalev-section {
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(14, 16, 26, 0.88);
+  padding: 26px;
+}
+
+@media (min-width: 768px) {
+  .scalev-section {
+    padding: 34px;
+  }
+}
+
+.scalev-hero-card {
+  border-color: rgba(155, 140, 255, 0.28);
+  background:
+    radial-gradient(ellipse 70% 60% at 92% 8%, rgba(139, 92, 246, 0.18), transparent 62%),
+    rgba(14, 16, 28, 0.92);
+}
+
+.scalev-problem-item {
+  border-radius: 14px;
+  border: 1px solid rgba(244, 63, 94, 0.22);
+  background: rgba(244, 63, 94, 0.05);
+  padding: 18px;
+}
+
+.scalev-problem-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(244, 63, 94, 0.16);
+  color: #fda4af;
+  font: 700 11px "DM Mono", monospace;
+  flex-shrink: 0;
+}
+
+.scalev-cta-band {
+  padding: 8px 0;
+}
+
+/* High-Contrast Crimson Red Scalev CTA (guaranteed white text in BOTH themes) */
+.scalev-red-cta {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 55%, #b91c1c 100%);
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 12px 30px rgba(220, 38, 38, 0.36);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, filter 0.22s ease;
+}
+
+.scalev-red-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 38px rgba(220, 38, 38, 0.48);
+  filter: brightness(1.06);
+}
+
+.scalev-red-cta:active {
+  transform: scale(0.98);
+}
+
+/* WhatsApp Secondary CTA (guaranteed crisp contrast in BOTH themes) */
+.scalev-wa-cta {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 10px 24px rgba(22, 163, 74, 0.28);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, filter 0.22s ease;
+}
+
+.scalev-wa-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(22, 163, 74, 0.38);
+  filter: brightness(1.06);
+}
+
+.scalev-benefit-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.025);
+  padding: 16px;
+}
+
+.scalev-check-icon {
+  color: #22c55e;
+}
+
+.scalev-free-tag {
+  color: #4ade80;
+}
+
+.scalev-bonus-card {
+  border-radius: 14px;
+  border: 1px solid rgba(251, 191, 36, 0.26);
+  background: rgba(255, 255, 255, 0.025);
+  padding: 18px;
+}
+
+.scalev-bonus-visual {
+  background: linear-gradient(135deg, #1f1b38 0%, #101424 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+.scalev-testi-card {
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.025);
+  padding: 18px;
+}
+
+.scalev-value-banner {
+  border-radius: 12px;
+  border: 1px solid rgba(105, 227, 209, 0.28);
+  background: rgba(105, 227, 209, 0.07);
+  padding: 16px 20px;
+}
+
+.scalev-pricing-box {
+  border-radius: 20px;
+  border: 1px solid rgba(155, 140, 255, 0.42);
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(139, 92, 246, 0.22), transparent 64%),
+    rgba(14, 16, 28, 0.94);
+  padding: 34px 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+@media (min-width: 768px) {
+  .scalev-pricing-box {
+    padding: 46px 40px;
+  }
+}
+
+.scalev-promo-price {
+  background: linear-gradient(110deg, #ffffff 10%, #d8d0ff 55%, #69e3d1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.scalev-custom-block {
+  padding: 6px 2px;
+}
+
+/* Admin Workspace Surfaces (Dark Mode) */
+.admin-topbar {
+  background: rgba(8, 10, 18, 0.88);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.admin-surface {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(14, 16, 26, 0.88);
+}
+
+.admin-login-card {
+  border-radius: 20px;
+  border: 1px solid rgba(155, 140, 255, 0.3);
+  background: rgba(14, 16, 28, 0.94);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.62);
+}
+
+.admin-compact-select {
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--white);
+  padding: 7px 11px;
+  cursor: pointer;
+}
+
+.admin-compact-select option {
+  background: #10121c;
+  color: #f5f6fb;
+}
+
+.admin-preview-canvas {
+  background: rgba(5, 5, 12, 0.68);
+}
+
+.admin-mobile-frame {
+  background: var(--bg);
+}
+
+/* Light Mode — Warm Sunlit Overrides for Scalev & Admin Portal */
+:root[data-theme="light"] .scalev-section,
+:root[data-theme="light"] .admin-surface {
+  background: rgba(255, 253, 249, 0.96);
+  border-color: rgba(146, 64, 14, 0.14);
+  box-shadow: 0 12px 32px rgba(146, 64, 14, 0.06), 0 2px 8px rgba(120, 53, 15, 0.04);
+}
+
+:root[data-theme="light"] .scalev-hero-card {
+  border-color: rgba(217, 119, 6, 0.3);
+  background:
+    radial-gradient(ellipse 72% 62% at 92% 8%, rgba(251, 191, 36, 0.22), transparent 62%),
+    #fffdf9;
+}
+
+:root[data-theme="light"] .scalev-problem-item {
+  border-color: rgba(225, 29, 72, 0.22);
+  background: rgba(254, 242, 242, 0.85);
+}
+
+:root[data-theme="light"] .scalev-problem-num {
+  background: rgba(225, 29, 72, 0.12);
+  color: #be123c;
+}
+
+:root[data-theme="light"] .scalev-pain-icon {
+  color: #e11d48;
+}
+
+:root[data-theme="light"] .scalev-benefit-item,
+:root[data-theme="light"] .scalev-testi-card {
+  border-color: rgba(146, 64, 14, 0.13);
+  background: #faf6ee;
+}
+
+:root[data-theme="light"] .scalev-check-icon {
+  color: #16a34a;
+}
+
+:root[data-theme="light"] .scalev-free-tag {
+  color: #15803d;
+}
+
+:root[data-theme="light"] .scalev-bonus-card {
+  border-color: rgba(217, 119, 6, 0.28);
+  background: #fffaf0;
+}
+
+:root[data-theme="light"] .scalev-bonus-visual {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border-color: rgba(217, 119, 6, 0.25);
+}
+
+:root[data-theme="light"] .scalev-value-banner {
+  border-color: rgba(217, 119, 6, 0.32);
+  background: rgba(251, 191, 36, 0.14);
+}
+
+:root[data-theme="light"] .scalev-pricing-box {
+  border-color: rgba(217, 119, 6, 0.42);
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(251, 191, 36, 0.24), transparent 64%),
+    #fffdf9;
+  box-shadow: 0 20px 52px rgba(217, 119, 6, 0.14);
+}
+
+:root[data-theme="light"] .scalev-promo-price {
+  background: linear-gradient(110deg, #7c2d12 5%, #ea580c 52%, #b45309 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root[data-theme="light"] .admin-topbar {
+  background: rgba(255, 251, 245, 0.9);
+  border-bottom-color: rgba(146, 64, 14, 0.14);
+}
+
+:root[data-theme="light"] .admin-login-card {
+  border-color: rgba(217, 119, 6, 0.32);
+  background: #fffdf9;
+  box-shadow: 0 24px 64px rgba(146, 64, 14, 0.14);
+}
+
+:root[data-theme="light"] .admin-compact-select {
+  border-color: rgba(146, 64, 14, 0.22);
+  background: #faf6ee;
+  color: #1c140d;
+}
+
+:root[data-theme="light"] .admin-compact-select option {
+  background: #fffdf9;
+  color: #1c140d;
+}
+
+:root[data-theme="light"] .admin-preview-canvas {
+  background: #f5efe2;
+}
+
+:root[data-theme="light"] .admin-status-published {
+  border-color: rgba(22, 163, 74, 0.35);
+  background: rgba(22, 163, 74, 0.1);
+  color: #15803d;
+}
+
+:root[data-theme="light"] .admin-status-draft {
+  border-color: rgba(217, 119, 6, 0.4);
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+}
+
+/* ==========================================================================
+   BLOG EDITORIAL COVERS & SEO ARTICLE PROSE (NIGHT & DAY DUAL-THEME)
+   ========================================================================== */
+.blog-editorial-cover {
+  background:
+    radial-gradient(ellipse 85% 75% at 88% 12%, rgba(139, 92, 246, 0.28), transparent 64%),
+    radial-gradient(ellipse 70% 60% at 12% 90%, rgba(105, 227, 209, 0.16), transparent 60%),
+    linear-gradient(145deg, #131629 0%, #0b0d18 100%);
+}
+
+.blog-code-block {
+  margin: 18px 0;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(155, 140, 255, 0.24);
+  background: rgba(7, 9, 17, 0.92);
+  color: #dbeafe;
+  font-family: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+
+.blog-inline-code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(155, 140, 255, 0.25);
+  background: rgba(155, 140, 255, 0.12);
+  color: #a5f3fc;
+  font-family: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.88em;
+}
+
+.blog-callout {
+  border-radius: 12px;
+  border-left: 3px solid #69e3d1;
+  border-top: 1px solid rgba(105, 227, 209, 0.2);
+  border-right: 1px solid rgba(105, 227, 209, 0.14);
+  border-bottom: 1px solid rgba(105, 227, 209, 0.14);
+  background: rgba(105, 227, 209, 0.06);
+  padding: 14px 18px;
+}
+
+:root[data-theme="light"] .blog-editorial-cover {
+  background:
+    radial-gradient(ellipse 85% 75% at 88% 12%, rgba(251, 191, 36, 0.34), transparent 64%),
+    radial-gradient(ellipse 70% 60% at 12% 90%, rgba(234, 88, 12, 0.14), transparent 60%),
+    linear-gradient(145deg, #fff7e6 0%, #f9eedb 100%);
+}
+
+:root[data-theme="light"] .blog-code-block {
+  border-color: rgba(146, 64, 14, 0.2);
+  background: #221912;
+  color: #fef3c7;
+}
+
+:root[data-theme="light"] .blog-inline-code {
+  border-color: rgba(217, 119, 6, 0.28);
+  background: rgba(251, 191, 36, 0.16);
+  color: #9a3412;
+}
+
+:root[data-theme="light"] .blog-callout {
+  border-left-color: #d97706;
+  border-top-color: rgba(217, 119, 6, 0.24);
+  border-right-color: rgba(217, 119, 6, 0.16);
+  border-bottom-color: rgba(217, 119, 6, 0.16);
+  background: rgba(251, 191, 36, 0.12);
+}
+
+
 

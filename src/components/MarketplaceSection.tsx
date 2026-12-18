@@ -1,10 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { getCheckoutConfig, LYNK_STORE_URL } from '../data/checkoutConfig';
-import {
-  DIGITAL_PRODUCTS,
-  DigitalProduct,
-  ProductCategory,
-} from '../data/marketplaceData';
+import { LYNK_STORE_URL } from '../data/checkoutConfig';
+import { ProductCategory } from '../data/marketplaceData';
+import { formatRupiah, ManagedProduct, sanitizeExternalUrl } from '../data/productTypes';
 import {
   handleCardPointerLeave,
   handleCardPointerMove,
@@ -26,22 +23,32 @@ const PRODUCT_CATEGORIES: CategoryFilter[] = [
 ];
 
 interface MarketplaceSectionProps {
-  onViewProduct: (product: DigitalProduct) => void;
-  onBuyProduct: (product: DigitalProduct) => void;
+  products: ManagedProduct[];
+  storeLynkUrl?: string;
+  onViewProduct: (product: ManagedProduct) => void;
+  onBuyProduct: (product: ManagedProduct) => void;
+  onTrackBuyClick?: (productId: string) => void;
   onSpotlightMove: (e: React.PointerEvent<HTMLElement>) => void;
 }
 
 export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
+  products,
+  storeLynkUrl = LYNK_STORE_URL,
   onViewProduct,
-  onBuyProduct,
+  onTrackBuyClick,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileCatalogSheetOpen, setMobileCatalogSheetOpen] = useState(false);
 
+  const publishedProducts = useMemo(
+    () => products.filter((p) => p.status === 'published'),
+    [products]
+  );
+
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return DIGITAL_PRODUCTS.filter((product) => {
+    return publishedProducts.filter((product) => {
       const matchesCategory =
         selectedCategory === 'All' || product.category === selectedCategory;
       const matchesQuery =
@@ -51,17 +58,17 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
         product.category.toLowerCase().includes(q);
       return matchesCategory && matchesQuery;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [publishedProducts, selectedCategory, searchQuery]);
 
-  // Re-trigger reveal observer when category or search changes so newly mounted cards animate in
-  useScrollReveal([selectedCategory, searchQuery]);
+  // Re-trigger reveal observer when category, search, or product count changes
+  useScrollReveal([selectedCategory, searchQuery, publishedProducts.length]);
 
   const renderProductCard = (
-    product: DigitalProduct,
+    product: ManagedProduct,
     idx: number,
     options?: { isMobileCarousel?: boolean; inPopup?: boolean }
   ) => {
-    const checkout = getCheckoutConfig(product.id);
+    const checkoutUrl = sanitizeExternalUrl(product.checkoutUrl, storeLynkUrl);
     const isMobileCarousel = Boolean(options?.isMobileCarousel);
     const inPopup = Boolean(options?.inPopup);
 
@@ -141,11 +148,11 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
           </p>
 
           <div className="mt-3 pt-3 border-t border-white/10 text-[11px] text-slate-400 flex items-center justify-between gap-2 min-w-0">
-            <span className="font-mono text-violet-200 whitespace-nowrap tabular-nums">
-              {checkout.priceLabel}
+            <span className="font-mono text-violet-200 whitespace-nowrap tabular-nums font-semibold">
+              {formatRupiah(product.pricePromo)}
             </span>
             <span className="font-mono text-cyan-300/90 truncate min-w-0">
-              {checkout.url.replace('https://', '')}
+              {checkoutUrl.replace(/^https?:\/\//, '')}
             </span>
           </div>
 
@@ -160,29 +167,17 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
             >
               Lihat Detail
             </button>
-            {checkout.isConfigured ? (
-              <a
-                href={checkout.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-cta-gradient rounded-lg bg-gradient-to-r from-[#bdb3ff] via-[#9b8cff] to-[#69e3d1] px-3 py-2.5 text-xs font-bold text-[#06070b] text-center whitespace-nowrap"
-              >
-                {product.id === 'gemini-pro-flow-18m'
-                  ? 'Cek Stok ↗'
-                  : 'Beli Sekarang ↗'}
-              </a>
-            ) : (
-              <button
-                type="button"
-                className="btn-cta-gradient rounded-lg bg-gradient-to-r from-[#bdb3ff] via-[#9b8cff] to-[#69e3d1] px-3 py-2.5 text-xs font-bold text-[#06070b] cursor-pointer whitespace-nowrap"
-                onClick={() => {
-                  if (inPopup) setMobileCatalogSheetOpen(false);
-                  onBuyProduct(product);
-                }}
-              >
-                Beli Sekarang ↗
-              </button>
-            )}
+            <a
+              href={checkoutUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => onTrackBuyClick?.(product.id)}
+              className="btn-cta-gradient rounded-lg bg-gradient-to-r from-[#bdb3ff] via-[#9b8cff] to-[#69e3d1] px-3 py-2.5 text-xs font-bold text-[#06070b] text-center whitespace-nowrap"
+            >
+              {product.id === 'gemini-pro-flow-18m'
+                ? 'Cek Stok ↗'
+                : 'Beli Sekarang ↗'}
+            </a>
           </div>
         </div>
       </article>
@@ -316,7 +311,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
             </p>
           </div>
           <a
-            href={LYNK_STORE_URL}
+            href={storeLynkUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-primary btn-magnetic whitespace-nowrap shrink-0"
@@ -337,7 +332,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
         subtitle="Scroll ke bawah di dalam popup untuk melihat seluruh produk digital NymouseX."
         footer={
           <a
-            href={LYNK_STORE_URL}
+            href={storeLynkUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-primary w-full justify-center"

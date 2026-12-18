@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { Lock, Moon, Sun } from 'lucide-react';
 import { NAV_LINKS } from '../data/marketplaceData';
 import {
   handleMagneticPointerLeave,
@@ -11,7 +11,9 @@ interface NavbarProps {
   menuOpen: boolean;
   theme: 'dark' | 'light';
   isThemeWaving?: boolean;
+  isAdminLoggedIn?: boolean;
   onToggleTheme: (origin: { x: number; y: number }) => void;
+  onOpenAdminPortal: () => void;
   onToggleMenu: () => void;
   onNavigate: (href: string) => void;
   onViewProductsClick: () => void;
@@ -22,13 +24,22 @@ export const Navbar: React.FC<NavbarProps> = ({
   menuOpen,
   theme,
   isThemeWaving = false,
+  isAdminLoggedIn = false,
   onToggleTheme,
+  onOpenAdminPortal,
   onToggleMenu,
   onNavigate,
   onViewProductsClick,
 }) => {
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const [iconSpinKey, setIconSpinKey] = useState(0);
+  const [showAdminHint, setShowAdminHint] = useState(false);
+
+  const hintShowTimerRef = useRef<number | null>(null);
+  const hintHideTimerRef = useRef<number | null>(null);
+  const holdTimerRef = useRef<number | null>(null);
+  const holdTriggeredRef = useRef(false);
+  const lastClickTsRef = useRef(0);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -62,6 +73,28 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (hintShowTimerRef.current) window.clearTimeout(hintShowTimerRef.current);
+      if (hintHideTimerRef.current) window.clearTimeout(hintHideTimerRef.current);
+      if (holdTimerRef.current) window.clearTimeout(holdTimerRef.current);
+    };
+  }, []);
+
+  const scheduleAdminPortalHint = () => {
+    if (hintShowTimerRef.current) window.clearTimeout(hintShowTimerRef.current);
+    if (hintHideTimerRef.current) window.clearTimeout(hintHideTimerRef.current);
+    setShowAdminHint(false);
+
+    // Reveal subtle "Admin Portal" option right after the cinematic theme transition completes
+    hintShowTimerRef.current = window.setTimeout(() => {
+      setShowAdminHint(true);
+      hintHideTimerRef.current = window.setTimeout(() => {
+        setShowAdminHint(false);
+      }, 5500);
+    }, 760);
+  };
+
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
     onNavigate(href);
@@ -74,6 +107,44 @@ export const Navbar: React.FC<NavbarProps> = ({
       x: rect.left + rect.width / 2,
       y: rect.top + rect.height / 2,
     });
+    scheduleAdminPortalHint();
+  };
+
+  const handleThemeBtnPointerDown = () => {
+    holdTriggeredRef.current = false;
+    if (holdTimerRef.current) window.clearTimeout(holdTimerRef.current);
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTriggeredRef.current = true;
+      setShowAdminHint(false);
+      onOpenAdminPortal();
+    }, 650);
+  };
+
+  const clearHoldTimer = () => {
+    if (holdTimerRef.current) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  };
+
+  const handleThemeBtnClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    clearHoldTimer();
+    if (holdTriggeredRef.current) {
+      holdTriggeredRef.current = false;
+      return;
+    }
+
+    const now = Date.now();
+    // Double-click within 360ms opens Admin Portal with cinematic transition
+    if (now - lastClickTsRef.current < 360) {
+      lastClickTsRef.current = 0;
+      setShowAdminHint(false);
+      onOpenAdminPortal();
+      return;
+    }
+
+    lastClickTsRef.current = now;
+    triggerThemeToggleFromEl(e.currentTarget);
   };
 
   const handleBrandMarkClick = (e: React.MouseEvent<HTMLSpanElement>) => {
@@ -108,7 +179,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
             role="button"
             tabIndex={0}
-            aria-label={theme === 'dark' ? 'Ubah ke tema siang (Matahari)' : 'Ubah ke tema malam (Bulan)'}
+            aria-label={
+              theme === 'dark' ? 'Ubah ke tema siang (Matahari)' : 'Ubah ke tema malam (Bulan)'
+            }
             aria-pressed={theme === 'light'}
             title={theme === 'dark' ? 'Tema Siang (Matahari)' : 'Tema Malam (Bulan)'}
             onClick={handleBrandMarkClick}
@@ -149,30 +222,52 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </nav>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            className={`theme-toggle-btn ${theme === 'light' ? 'is-day' : 'is-night'}`}
-            aria-label={
-              theme === 'dark'
-                ? 'Aktifkan Tema Siang (Matahari)'
-                : 'Aktifkan Tema Malam (Bulan)'
-            }
-            aria-pressed={theme === 'light'}
-            title={theme === 'dark' ? 'Tema Siang (Matahari)' : 'Tema Malam (Bulan)'}
-            onClick={(e) => triggerThemeToggleFromEl(e.currentTarget)}
-          >
-            <span
-              key={iconSpinKey}
-              className={`theme-toggle-icon ${iconSpinKey > 0 ? 'is-spinning' : ''}`}
+        <div className="relative flex items-center gap-2.5 shrink-0">
+          <div className="relative">
+            <button
+              type="button"
+              className={`theme-toggle-btn ${theme === 'light' ? 'is-day' : 'is-night'}`}
+              aria-label={
+                theme === 'dark'
+                  ? 'Aktifkan Tema Siang (Klik 2x atau tahan untuk Admin Portal)'
+                  : 'Aktifkan Tema Malam (Klik 2x atau tahan untuk Admin Portal)'
+              }
+              aria-pressed={theme === 'light'}
+              title="Klik 1x: Ganti Tema · Klik 2x / Tahan: Admin Portal"
+              onPointerDown={handleThemeBtnPointerDown}
+              onPointerUp={clearHoldTimer}
+              onPointerLeave={clearHoldTimer}
+              onPointerCancel={clearHoldTimer}
+              onClick={handleThemeBtnClick}
             >
-              {theme === 'light' ? (
-                <Sun className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden="true" />
-              ) : (
-                <Moon className="h-[18px] w-[18px]" strokeWidth={2.1} aria-hidden="true" />
-              )}
-            </span>
-          </button>
+              <span
+                key={iconSpinKey}
+                className={`theme-toggle-icon ${iconSpinKey > 0 ? 'is-spinning' : ''}`}
+              >
+                {theme === 'light' ? (
+                  <Sun className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden="true" />
+                ) : (
+                  <Moon className="h-[18px] w-[18px]" strokeWidth={2.1} aria-hidden="true" />
+                )}
+              </span>
+            </button>
+
+            {showAdminHint && (
+              <div className="admin-portal-popover" role="region" aria-label="Akses Admin Portal">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAdminHint(false);
+                    onOpenAdminPortal();
+                  }}
+                  className="admin-portal-popover-btn whitespace-nowrap"
+                >
+                  <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{isAdminLoggedIn ? 'Buka Dashboard Admin' : 'Admin Portal'}</span>
+                </button>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
