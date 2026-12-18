@@ -39,8 +39,9 @@ export const LynkCheckoutModal: React.FC<LynkCheckoutModalProps> = ({
 
         <p>
           Pembelian produk digital NymouseX diarahkan melalui halaman resmi{' '}
-          <strong className="text-white">Lynk.id</strong>. Harga dan stok mengikuti halaman produk;
-          cek detail terbaru sebelum menyelesaikan checkout.
+          <strong className="text-white">Lynk.id</strong>. Saat ini tautan checkout untuk produk
+          ini masih menggunakan placeholder dan menunggu konfigurasi URL live serta verifikasi
+          harga final.
         </p>
 
         <div className="mt-4 rounded-xl border border-white/10 bg-black/40 p-3.5 text-xs">
@@ -61,7 +62,7 @@ export const LynkCheckoutModal: React.FC<LynkCheckoutModalProps> = ({
         </ul>
 
         <div className="modal-actions">
-          <span className="modal-note">CHECKOUT VIA LYNK.ID</span>
+          <span className="modal-note">CHECKOUT VIA LYNK.ID (PRE-LAUNCH)</span>
           <button
             type="button"
             className="btn btn-primary"

@@ -9,6 +9,7 @@ export interface CustomerReview {
   date: string; // ISO date string YYYY-MM-DD for accurate sorting
   dateDisplay: string;
   verifiedPurchase: boolean;
+  isDemo: boolean;
 }
 
 export interface TransactionStats {
@@ -39,6 +40,9 @@ export const TRANSACTION_STATS: TransactionStats = {
  * Proyek ini belum memiliki integrasi pengambilan ulasan Lynk.id, jadi array ini
  * sengaja dikosongkan. Jangan isi dengan data contoh, estimasi, atau testimoni fiktif.
  * Entri baru hanya boleh ditambahkan setelah tersedia melalui mekanisme yang benar-benar
- * didukung proyek dan dapat diverifikasi.
+ * didukung proyek dan dapat diverifikasi (`verifiedPurchase: true`, `isDemo: false`).
  */
-export const REVIEWS_DATA: CustomerReview[] = [];
+export const REVIEWS_DATA: CustomerReview[] = [
+  // Review asli dari pembeli terverifikasi ditambahkan di sini dengan
+  // `verifiedPurchase: true` dan `isDemo: false`. Kosong sampai data resmi tersedia.
+];

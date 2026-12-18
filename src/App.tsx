@@ -14,15 +14,18 @@ import { ProductDetailView } from './components/ProductDetailView';
 import { ReviewsSection } from './components/ReviewsSection';
 import { getCheckoutConfig, LYNK_STORE_URL, ProductCheckoutConfig } from './data/checkoutConfig';
 import { DIGITAL_PRODUCTS, DigitalProduct } from './data/marketplaceData';
+import {
+  handleCardPointerMove,
+  handleMagneticPointerLeave,
+  handleMagneticPointerMove,
+  useScrollReveal,
+} from './utils/interactiveMotion';
 
 function handleSpotlightMove(e: React.PointerEvent<HTMLElement>) {
-  const card = e.currentTarget;
-  const rect = card.getBoundingClientRect();
-  const x = ((e.clientX - rect.left) / rect.width) * 100;
-  const y = ((e.clientY - rect.top) / rect.height) * 100;
-  card.style.setProperty('--mx', `${x}%`);
-  card.style.setProperty('--my', `${y}%`);
+  handleCardPointerMove(e, { disableTilt: true });
 }
+
+const THEME_TRANSITION_MS = 780;
 
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -54,6 +57,8 @@ export default function App() {
     toTheme: 'dark' | 'light';
   } | null>(null);
   const waveTimerRef = useRef<number | null>(null);
+
+  useScrollReveal([selectedProduct?.id ?? 'home']);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -95,7 +100,7 @@ export default function App() {
       }
       waveTimerRef.current = window.setTimeout(() => {
         setWaveEffect(null);
-      }, 720);
+      }, THEME_TRANSITION_MS + 90);
     }
 
     const doc = document as Document & {
@@ -123,8 +128,8 @@ export default function App() {
               ],
             },
             {
-              duration: 680,
-              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              duration: THEME_TRANSITION_MS,
+              easing: 'cubic-bezier(0.45, 0, 0.55, 1)',
               pseudoElement: '::view-transition-new(root)',
             }
           );
@@ -133,8 +138,12 @@ export default function App() {
           // Safe fallback if transition skips
         });
     } else {
+      document.documentElement.classList.add('theme-smooth-fallback');
       document.documentElement.dataset.theme = nextTheme;
       setTheme(nextTheme);
+      window.setTimeout(() => {
+        document.documentElement.classList.remove('theme-smooth-fallback');
+      }, THEME_TRANSITION_MS);
     }
   };
 
@@ -250,6 +259,7 @@ export default function App() {
   return (
     <>
       <div className="ambient-bg" aria-hidden="true" />
+      <div className="ambient-stars" aria-hidden="true" />
       <div className="noise-grid" aria-hidden="true" />
 
       <Navbar
@@ -305,38 +315,42 @@ export default function App() {
           <section className="hero min-h-[calc(100vh-76px)]" id="home">
             <div className="wrap hero-grid">
               <div className="hero-content">
-                <div className="eyebrow" style={{ display: 'flex' }}>
+                <div className="eyebrow hero-stagger-1" style={{ display: 'inline-flex' }}>
                   Digital Studio &amp; Marketplace · nymousex.my.id
                 </div>
-                <h1>
+                <h1 className="hero-stagger-2">
                   Bangun eksistensi digitalmu.
                   <br />
                   <span className="gradient-text">Ciptakan karya berikutnya.</span>
                 </h1>
-                <p className="hero-copy">
+                <p className="hero-copy hero-stagger-3">
                   NymouseX membangun website profesional untuk bisnis, restoran, UMKM, dan brand
                   lokal—sekaligus menghadirkan produk digital unggulan seperti AI Money Blueprint,
                   prompt kit, dan template siap pakai.
                 </p>
-                <div className="hero-actions">
+                <div className="hero-actions hero-stagger-4">
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="btn btn-primary btn-magnetic"
                     onClick={() => navigateToSection('#products')}
+                    onPointerMove={(e) => handleMagneticPointerMove(e, 5)}
+                    onPointerLeave={handleMagneticPointerLeave}
                   >
                     Lihat Produk <span className="arrow">↗</span>
                   </button>
                   <button
                     type="button"
-                    className="btn btn-ghost"
+                    className="btn btn-ghost btn-magnetic"
                     onClick={() => navigateToSection('#blueprint')}
+                    onPointerMove={(e) => handleMagneticPointerMove(e, 3.5)}
+                    onPointerLeave={handleMagneticPointerLeave}
                   >
                     Tentang AI Money Blueprint <span className="arrow">↓</span>
                   </button>
                 </div>
-                <div className="hero-foot">
+                <div className="hero-foot hero-stagger-4">
                   <span>Custom Web Development</span>
-                  <span>·</span>
+                  <span aria-hidden="true">·</span>
                   <span>Digital Products via Lynk.id</span>
                 </div>
               </div>
@@ -383,7 +397,7 @@ export default function App() {
                 <span className="flex flex-col leading-none">
                   <span className="inline-flex items-baseline tracking-[-0.02em]">
                     <span className="brand-wordmark font-bold">Nymouse</span>
-                    <span className="ml-[3px] text-[1.06em] font-extrabold bg-gradient-to-tr from-[#9b8cff] via-[#c4b8ff] to-[#69e3d1] bg-clip-text text-transparent">
+                    <span className="brand-x-accent ml-[3px] text-[1.06em] font-extrabold">
                       X
                     </span>
                   </span>

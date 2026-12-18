@@ -5,6 +5,7 @@ import {
   DigitalProduct,
 } from '../data/marketplaceData';
 import { REVIEWS_DATA, TRANSACTION_STATS } from '../data/reviewsData';
+import { ThemeAdaptiveMedia } from './ThemeAdaptiveMedia';
 
 interface ProductDetailViewProps {
   product: DigitalProduct;
@@ -28,13 +29,16 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 }) => {
   const [activeBlueprintTab, setActiveBlueprintTab] = useState<BlueprintTab>('skills');
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
-  const [imgFailed, setImgFailed] = useState(false);
+  const [showDemoPreviewReviews, setShowDemoPreviewReviews] = useState(false);
 
   const checkout = getCheckoutConfig(product.id);
   const verifiedSales = TRANSACTION_STATS.byProduct[product.id] ?? 0;
 
   const verifiedProductReviews = REVIEWS_DATA.filter(
-    (review) => review.productId === product.id && review.verifiedPurchase
+    (r) => r.productId === product.id && r.verifiedPurchase && !r.isDemo
+  );
+  const demoProductReviews = REVIEWS_DATA.filter(
+    (r) => r.productId === product.id && r.isDemo
   );
 
   const isBlueprint = product.id === 'ai-money-blueprint';
@@ -67,32 +71,30 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             <div className="rounded-2xl border border-white/10 bg-[#0e1019]/90 p-6 md:p-8">
               <div className="grid grid-cols-1 md:grid-cols-12 gap-7 items-center">
                 <div className="md:col-span-5">
-                  {product.imageUrl && !imgFailed ? (
-                    <div className="overflow-hidden rounded-xl border border-white/15 bg-[#0d0f18] aspect-[4/3] shadow-2xl">
-                      <img
-                        src={product.imageUrl}
-                        alt={product.imageAlt ?? product.title}
-                        referrerPolicy="no-referrer"
-                        onError={() => setImgFailed(true)}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                  ) : (
-                    <div className="rounded-xl border border-white/15 bg-gradient-to-br from-[#231f42] to-[#0d0f18] p-6 aspect-[4/5] flex flex-col justify-between shadow-2xl">
-                      <span className="text-[10px] font-mono tracking-widest text-cyan-300 uppercase">
-                        {product.coverMark}
-                      </span>
-                      <div className="text-2xl md:text-3xl font-extrabold tracking-tight leading-tight text-white">
-                        {product.coverTitleLines.map((line, idx) => (
-                          <React.Fragment key={line}>
-                            {line}
-                            {idx < product.coverTitleLines.length - 1 && <br />}
-                          </React.Fragment>
-                        ))}
+                  <ThemeAdaptiveMedia
+                    darkImage={product.darkImage}
+                    lightImage={product.lightImage}
+                    fallbackImage={product.imageUrl}
+                    alt={product.imageAlt ?? product.title}
+                    variant="detail"
+                    className="aspect-[4/3]"
+                    fallbackContent={
+                      <div className="rounded-xl border border-white/15 bg-gradient-to-br from-[#231f42] to-[#0d0f18] p-6 aspect-[4/5] flex flex-col justify-between shadow-2xl">
+                        <span className="text-[10px] font-mono tracking-widest text-cyan-300 uppercase">
+                          {product.coverMark}
+                        </span>
+                        <div className="text-2xl md:text-3xl font-extrabold tracking-tight leading-tight text-white">
+                          {product.coverTitleLines.map((line, idx) => (
+                            <React.Fragment key={line}>
+                              {line}
+                              {idx < product.coverTitleLines.length - 1 && <br />}
+                            </React.Fragment>
+                          ))}
+                        </div>
+                        <div className="h-3 border-y border-white/25" />
                       </div>
-                      <div className="h-3 border-y border-white/25" />
-                    </div>
-                  )}
+                    }
+                  />
                 </div>
 
                 <div className="md:col-span-7">
@@ -457,13 +459,24 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   <div className="eyebrow">09 · Verified Buyer Reviews</div>
                   <h2 className="mt-3 text-2xl font-bold text-white">Ulasan Pembeli</h2>
                 </div>
+                {demoProductReviews.length > 0 && (
+                  <button
+                    type="button"
+                    className="filter-btn"
+                    onClick={() => setShowDemoPreviewReviews((prev) => !prev)}
+                  >
+                    {showDemoPreviewReviews
+                      ? 'Sembunyikan Demo Preview'
+                      : `Lihat Contoh Demo (${demoProductReviews.length})`}
+                  </button>
+                )}
               </div>
 
               {verifiedProductReviews.length === 0 ? (
                 <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.02] p-5 text-sm text-slate-300">
-                  Belum ada ulasan pelanggan. Jadilah salah satu pengguna pertama yang membagikan
-                  pengalaman bersama NymouseX untuk{' '}
-                  <strong className="text-white">{product.title}</strong>.
+                  Belum ada review pembeli terverifikasi untuk{' '}
+                  <strong className="text-white">{product.title}</strong>. Jadilah pembeli pertama
+                  setelah produk resmi dirilis di Lynk.id.
                 </div>
               ) : (
                 <div className="mt-5 grid grid-cols-1 gap-4">
@@ -482,6 +495,28 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                         </span>
                       </div>
                       <p className="mt-2 text-sm text-slate-300">{rev.comment}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {showDemoPreviewReviews && demoProductReviews.length > 0 && (
+                <div className="mt-5 space-y-3 border-t border-white/10 pt-5">
+                  <div className="text-xs font-mono text-amber-300 uppercase tracking-wider">
+                    Preview Desain (Bukan Testimoni Asli)
+                  </div>
+                  {demoProductReviews.map((rev) => (
+                    <div
+                      key={rev.id}
+                      className="rounded-xl border border-white/10 bg-black/30 p-4 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-white">
+                          {rev.reviewerName} · <span className="text-slate-400">{rev.role}</span>
+                        </span>
+                        <span className="font-mono text-amber-300">DEMO REVIEW</span>
+                      </div>
+                      <p className="mt-2 text-slate-300 leading-relaxed">{rev.comment}</p>
                     </div>
                   ))}
                 </div>

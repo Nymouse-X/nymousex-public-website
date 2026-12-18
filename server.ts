@@ -176,7 +176,7 @@ async function startServer() {
         message: rawMessage,
       });
 
-      if (!result.ok) {
+      if (result.ok === false) {
         res.status(result.status).json({
           ok: false,
           code: result.code,

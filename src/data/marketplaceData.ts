@@ -47,6 +47,10 @@ export interface DigitalProduct {
   summary: string;
   fullDescription: string;
   imageUrl?: string;
+  /** Optional dedicated Dark Mode image (falls back to imageUrl) */
+  darkImage?: string;
+  /** Optional dedicated Light Mode image — auto-crossfades when provided */
+  lightImage?: string;
   imageAlt?: string;
   coverMark: string;
   coverTitleLines: string[];
@@ -652,6 +656,8 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
     fullDescription:
       'AI Money Blueprint adalah produk digital utama NymouseX yang membimbing pemula, kreator, maupun freelancer langkah demi langkah membangun bisnis produk digital dengan bantuan AI. Materi disusun menjadi 10 modul terfokus beserta file PDF panduan per topik dan 2 PDF bonus pendukung.',
     imageUrl: '/src/assets/images/product_ai_money_blueprint_1797542920969.jpg',
+    darkImage: '/src/assets/images/product_ai_money_blueprint_1797542920969.jpg',
+    lightImage: undefined, // Isi URL gambar versi Light Mode di sini untuk crossfade otomatis
     imageAlt: 'Foto produk AI Money Blueprint NymouseX',
     coverMark: 'NYMOUSEX / PRODUK UTAMA',
     coverTitleLines: ['AI MONEY', 'BLUEPRINT', '10 MODUL.'],
@@ -722,6 +728,8 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
     fullDescription:
       'Mel31-Animasi Claude adalah paket lengkap untuk membuat video animasi bertema edukasi maupun konten Reels/TikTok sekolah menggunakan Claude. Di dalamnya sudah tersedia file skill (.zip) siap pakai, e-book panduan bergambar, template prompt storyboard & naskah voice over, 4 video tutorial langkah demi langkah, serta panduan kustomisasi seragam atau identitas karakter.',
     imageUrl: '/src/assets/images/claude_animasi_cover_1797557541037.jpg',
+    darkImage: '/src/assets/images/claude_animasi_cover_1797557541037.jpg',
+    lightImage: undefined,
     imageAlt: 'Foto produk Mel31-Animasi Claude NymouseX',
     coverMark: 'NYMOUSEX / CLAUDE SKILL',
     coverTitleLines: ['MEL31', 'ANIMASI', 'CLAUDE.'],
@@ -796,6 +804,8 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
     fullDescription:
       'META ADS RESET 0.1 membantu pengiklan pemula hingga pelaku bisnis online memahami arti di balik angka dan kolom data Meta Ads. Fokus utamanya adalah membangun pola evaluasi iklan berbasis data sehingga anggaran promosi tidak habis sia-sia karena keputusan yang terburu-buru atau tidak terarah.',
     imageUrl: '/src/assets/images/meta_ads_cover_1797557542183.jpg',
+    darkImage: '/src/assets/images/meta_ads_cover_1797557542183.jpg',
+    lightImage: undefined,
     imageAlt: 'Foto produk META ADS RESET 0.1 NymouseX',
     coverMark: 'NX / META ADS',
     coverTitleLines: ['META ADS', 'RESET 0.1', 'DATA GUIDE.'],
@@ -856,6 +866,8 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
     fullDescription:
       'GEMINI PRO + FLOW 18 BULAN menawarkan akses jangka panjang 18 bulan ke ekosistem Gemini Pro beserta Flow 1.000 kredit per bulan untuk menunjang riset mendalam, pengembangan ide konten, penulisan, brainstorming, coding, hingga produksi video AI. Catatan: saat terakhir dicek, status stok di Lynk.id berada di angka 0—silakan klik tautan produk untuk melihat pembaruan stok terbaru.',
     imageUrl: '/src/assets/images/gemini_flow_cover_1797557541293.jpg',
+    darkImage: '/src/assets/images/gemini_flow_cover_1797557541293.jpg',
+    lightImage: undefined,
     imageAlt: 'Foto produk GEMINI PRO + FLOW 18 BULAN NymouseX',
     coverMark: 'NX / AI ACCESS',
     coverTitleLines: ['GEMINI PRO', '+ FLOW', '18 BULAN.'],
@@ -919,6 +931,8 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
     fullDescription:
       'Google Gemini Subscription 1 Month memberikan akses ke rangkaian kemampuan AI Google dalam satu langganan—mulai dari Gemini Pro untuk riset dan penulisan, Imagen 4 untuk generasi gambar beresolusi tajam, hingga Veo 3 untuk pembuatan video AI. Aktivasi dilakukan melalui undangan Google Family Sharing dan tersedia pilihan durasi bulanan maupun tahunan di halaman produk.',
     imageUrl: '/src/assets/images/gemini_sub_cover_1797557544076.jpg',
+    darkImage: '/src/assets/images/gemini_sub_cover_1797557544076.jpg',
+    lightImage: undefined,
     imageAlt: 'Foto produk Google Gemini Subscription 1 Month NymouseX',
     coverMark: 'NX / SUBSCRIPTION',
     coverTitleLines: ['GOOGLE GEMINI', 'IMAGEN 4', '& VEO 3.'],
@@ -985,6 +999,8 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
     fullDescription:
       'Produk ini membagikan alur kerja praktis untuk menghasilkan video motion graphic dengan bantuan Claude AI tanpa perlu berlangganan paket Claude Pro. Kamu bisa menyesuaikan hasil ke berbagai format rasio layar populer (9:16 untuk Reels/TikTok/Shorts, 16:9 untuk YouTube, dan 1:1 untuk feed), menambahkan voice over, serta mengekspor video hingga resolusi 4K lengkap dengan materi video tutorial.',
     imageUrl: '/src/assets/images/claude_motion_cover_1797557543396.jpg',
+    darkImage: '/src/assets/images/claude_motion_cover_1797557543396.jpg',
+    lightImage: undefined,
     imageAlt: 'Foto produk Video Motion Graphic di Claude Tanpa Claude Pro NymouseX',
     coverMark: 'NX / MOTION WORKFLOW',
     coverTitleLines: ['MOTION', 'GRAPHIC', 'DI CLAUDE.'],
@@ -1052,6 +1068,8 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
     fullDescription:
       'Skill Edit Motion Graphic Claude (FlowMotion) menghadirkan paket skill (.zip) khusus untuk Claude Code + Remotion beserta panduan penggunaan PDF. Dengan alur ini, rekaman suara, video talking head, naskah, maupun brief ide dapat diolah menjadi animasi motion graphic terprogram yang timing visualnya selaras dengan alur narasi.',
     imageUrl: '/src/assets/images/flowmotion_skill_cover_1797557540394.jpg',
+    darkImage: '/src/assets/images/flowmotion_skill_cover_1797557540394.jpg',
+    lightImage: undefined,
     imageAlt: 'Foto produk Skill Edit Motion Graphic Claude FlowMotion NymouseX',
     coverMark: 'NX / FLOWMOTION',
     coverTitleLines: ['FLOWMOTION', 'CLAUDE CODE', '+ REMOTION.'],
